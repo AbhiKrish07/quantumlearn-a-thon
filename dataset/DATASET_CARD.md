@@ -13,6 +13,8 @@ Everything we used to test the system, packaged for reuse. Built by `build_datas
 | `unit_tests.jsonl` | 42 | Every automated test with a description of what it checks (simulator maths, routing, accounts, retrieval, share links, hardware path...). |
 | `hardware_runs.jsonl` | 1 | The one real-hardware job: a Bell pair on IQM Garnet, 100 shots, 97% in 00 or 11. |
 | `demo_runs/` | 5 | Saved agent runs behind the demo questions: answers, sources, equations, circuits, citations. |
+| `review_claims.jsonl` | see file | Claim ledger from the paper-review feature on the two sample drafts: claim text, page, section, verdict, citation integrity, confidence, reason, suggested fix and the quoted evidence. Library: 20 real arXiv quantum papers (abstract-level evidence). Verdicts come from the tool, not from human labelling. |
+| `advantage_experiments.json` | 3 | Measured quantum-advantage experiments (Grover vs classical search, state-vector memory, simulation cost) with fitted scaling exponents (Grover queries: classical 0.948, quantum 0.563 per added qubit). Oracle-query advantage on ideal simulation, not wall-clock or real hardware. |
 
 ## Honest limits
 - **The benchmark questions and keyword groups were drafted by the assistant, not by a domain expert.** Do not quote the scores in a paper before a physicist reviews or replaces them (`needs_expert_review: true` on every row).
