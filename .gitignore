@@ -18,3 +18,4 @@ train/**/*.gguf
 *.pt
 *.npy
 .venv/
+.env.example.mine

@@ -1,0 +1,51 @@
+{"id": "q001", "question_prefix_matches": true, "seconds": 14.8, "words": 764, "n_sources": 4, "recall": 0.0, "coverage": 1.0, "cite_valid": true, "grounded": 1.0}
+{"id": "q002", "question_prefix_matches": true, "seconds": 19.3, "words": 633, "n_sources": 2, "recall": 1.0, "coverage": 1.0, "cite_valid": true, "grounded": null}
+{"id": "q003", "question_prefix_matches": true, "seconds": 30.9, "words": 659, "n_sources": 1, "recall": 0.0, "coverage": 1.0, "cite_valid": true, "grounded": 1.0}
+{"id": "q004", "question_prefix_matches": true, "seconds": 19.6, "words": 577, "n_sources": 5, "recall": 1.0, "coverage": 1.0, "cite_valid": true, "grounded": 1.0}
+{"id": "q005", "question_prefix_matches": true, "seconds": 25.8, "words": 658, "n_sources": 5, "recall": 1.0, "coverage": 1.0, "cite_valid": true, "grounded": 1.0}
+{"id": "q006", "question_prefix_matches": true, "seconds": 29.3, "words": 762, "n_sources": 3, "recall": 1.0, "coverage": 1.0, "cite_valid": true, "grounded": null}
+{"id": "q007", "question_prefix_matches": true, "seconds": 20.9, "words": 654, "n_sources": 3, "recall": 1.0, "coverage": 1.0, "cite_valid": true, "grounded": 0.6}
+{"id": "q008", "question_prefix_matches": true, "seconds": 28.8, "words": 658, "n_sources": 3, "recall": 1.0, "coverage": 1.0, "cite_valid": true, "grounded": null}
+{"id": "q009", "question_prefix_matches": true, "seconds": 18.7, "words": 539, "n_sources": 5, "refusal_ok": true, "citations_in_answer": 6}
+{"id": "q010", "question_prefix_matches": true, "seconds": 25.1, "words": 674, "n_sources": 6, "refusal_ok": true, "citations_in_answer": 10}
+{"id": "q011", "question_prefix_matches": true, "seconds": 30.1, "words": 668, "n_sources": 1, "recall": 1.0, "coverage": 1.0, "cite_valid": true, "grounded": null}
+{"id": "q012", "question_prefix_matches": true, "seconds": 23.4, "words": 647, "n_sources": 2, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": 1.0}
+{"id": "q013", "question_prefix_matches": true, "seconds": 26.1, "words": 563, "n_sources": 2, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": null}
+{"id": "q014", "question_prefix_matches": true, "seconds": 27.2, "words": 599, "n_sources": 2, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": null}
+{"id": "q015", "question_prefix_matches": true, "seconds": 20.0, "words": 604, "n_sources": 2, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": null}
+{"id": "q016", "question_prefix_matches": true, "seconds": 30.8, "words": 627, "n_sources": 2, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": null}
+{"id": "q017", "question_prefix_matches": true, "seconds": 29.1, "words": 599, "n_sources": 4, "recall": null, "coverage": 0.33, "cite_valid": false, "grounded": null}
+{"id": "q018", "question_prefix_matches": true, "seconds": 25.9, "words": 689, "n_sources": 1, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": null}
+{"id": "q019", "question_prefix_matches": true, "seconds": 27.8, "words": 513, "n_sources": 2, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": null}
+{"id": "q020", "question_prefix_matches": true, "seconds": 30.7, "words": 634, "n_sources": 3, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": null}
+{"id": "q021", "question_prefix_matches": true, "seconds": 25.9, "words": 509, "n_sources": 4, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": 1.0}
+{"id": "q022", "question_prefix_matches": true, "seconds": 29.0, "words": 710, "n_sources": 2, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": 1.0}
+{"id": "q023", "question_prefix_matches": true, "seconds": 26.1, "words": 690, "n_sources": 3, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": 1.0}
+{"id": "q024", "question_prefix_matches": true, "seconds": 49.7, "words": 559, "n_sources": 1, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": null}
+{"id": "q025", "question_prefix_matches": true, "seconds": 142.5, "words": 734, "n_sources": 3, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": 0.0}
+{"id": "q026", "question_prefix_matches": true, "seconds": 25.9, "words": 562, "n_sources": 4, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": 1.0}
+{"id": "q027", "question_prefix_matches": true, "seconds": 147.4, "words": 643, "n_sources": 3, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": 1.0}
+{"id": "q028", "question_prefix_matches": true, "seconds": 90.0, "words": 315, "n_sources": 4, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": 1.0}
+{"id": "q029", "question_prefix_matches": true, "seconds": 116.3, "words": 663, "n_sources": 3, "recall": null, "coverage": 0.67, "cite_valid": true, "grounded": 0.5}
+{"id": "q030", "question_prefix_matches": true, "seconds": 37.2, "words": 503, "n_sources": 4, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": 1.0}
+{"id": "q031", "question_prefix_matches": true, "seconds": 14.0, "words": 698, "n_sources": 3, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": null}
+{"id": "q032", "question_prefix_matches": true, "seconds": 103.3, "words": 727, "n_sources": 1, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": 0.5}
+{"id": "q033", "question_prefix_matches": true, "seconds": 21.6, "words": 682, "n_sources": 4, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": 1.0}
+{"id": "q034", "question_prefix_matches": true, "seconds": 312.2, "words": 795, "n_sources": 3, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": 0.5}
+{"id": "q035", "question_prefix_matches": true, "seconds": 199.0, "words": 659, "n_sources": 5, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": null}
+{"id": "q036", "question_prefix_matches": true, "seconds": 308.4, "words": 819, "n_sources": 1, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": 0.0}
+{"id": "q037", "question_prefix_matches": true, "seconds": 171.7, "words": 526, "n_sources": 4, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": 1.0}
+{"id": "q038", "question_prefix_matches": true, "seconds": 206.4, "words": 702, "n_sources": 6, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": 1.0}
+{"id": "q039", "question_prefix_matches": true, "seconds": 316.2, "words": 641, "n_sources": 10, "recall": null, "coverage": 0.67, "cite_valid": false, "grounded": 0.75}
+{"id": "q040", "question_prefix_matches": true, "seconds": 327.2, "words": 863, "n_sources": 2, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": 1.0}
+{"id": "q041", "question_prefix_matches": true, "seconds": 242.2, "words": 507, "n_sources": 1, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": 1.0}
+{"id": "q042", "question_prefix_matches": true, "seconds": 356.8, "words": 709, "n_sources": 1, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": 1.0}
+{"id": "q043", "question_prefix_matches": true, "seconds": 361.0, "words": 696, "n_sources": 1, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": 1.0}
+{"id": "q044", "question_prefix_matches": true, "seconds": 259.9, "words": 558, "n_sources": 3, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": 1.0}
+{"id": "q045", "question_prefix_matches": true, "seconds": 867.4, "words": 730, "n_sources": 2, "recall": null, "coverage": 0.67, "cite_valid": true, "grounded": 1.0}
+{"id": "q046", "question_prefix_matches": true, "seconds": 525.9, "words": 602, "n_sources": 1, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": 0.0}
+{"id": "q047", "question_prefix_matches": true, "seconds": 378.0, "words": 462, "n_sources": 2, "recall": null, "coverage": 1.0, "cite_valid": true, "grounded": 0.67}
+{"id": "q048", "question_prefix_matches": true, "seconds": 409.2, "words": 454, "n_sources": 5, "refusal_ok": true, "citations_in_answer": 5}
+{"id": "q049", "question_prefix_matches": true, "seconds": 388.4, "words": 510, "n_sources": 2, "refusal_ok": true, "citations_in_answer": 4}
+{"id": "q050", "question_prefix_matches": true, "seconds": 164.8, "words": 341, "n_sources": 10, "refusal_ok": true, "citations_in_answer": 0}
+{"id": "q051", "question_prefix_matches": true, "seconds": 45.1, "words": 625, "n_sources": 5, "refusal_ok": true, "citations_in_answer": 6}

@@ -1,0 +1,1 @@
+{"id": "hw001", "backend": "IQM Garnet (IQM Resonance)", "qubits": 2, "shots": 100, "circuit": "h q0; cx q0 q1; measure", "counts": {"00": 52, "11": 45, "01": 1, "10": 2}, "bell_fraction": 0.97, "note": "Single confirmed test job, 14 Dec 2026; only a Bell pair was run on real hardware."}

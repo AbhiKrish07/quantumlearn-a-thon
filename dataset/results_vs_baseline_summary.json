@@ -1,0 +1,21 @@
+{
+ "n": 12,
+ "coverage": {
+  "baseline": 0.959,
+  "agent": 0.959
+ },
+ "false_premise_ok": {
+  "baseline": 4,
+  "agent": 4,
+  "of": 4
+ },
+ "baseline_references": {
+  "arxiv_ids_printed": 21,
+  "unresolved": 0
+ },
+ "agent_citations_valid": "5/8",
+ "median_seconds": {
+  "baseline": 3.0,
+  "agent": 180.3
+ }
+}
