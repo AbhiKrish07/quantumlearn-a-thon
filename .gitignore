@@ -1,6 +1,8 @@
 .env
-.cache/
-runs/
+.cache/*
+!.cache/replay/
+runs/*
+!runs/17972374*.json
 __pycache__/
 .DS_Store
 *.mp4
