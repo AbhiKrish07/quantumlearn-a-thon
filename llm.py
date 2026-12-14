@@ -1,0 +1,258 @@
+"""Provider-agnostic LLM layer.
+Closed/hosted: gemini, groq.  Local open weights (Ollama): qwen, gemma, mixtral.  Offline: mock.
+Model specs look like "gemini:gemini-2.5-pro", "groq:llama-3.3-70b-versatile", "ollama:qwen2.5:14b"."""
+from __future__ import annotations
+import os, json, time, threading, hashlib, httpx
+
+def _load_env():
+    """Read KEY=VALUE lines from .env (project root or qra/). Real environment variables win."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    for p in (os.path.join(here, ".env"), os.path.join(os.path.dirname(here), ".env")):
+        if os.path.exists(p):
+            for ln in open(p):
+                ln = ln.strip()
+                if ln and not ln.startswith("#") and "=" in ln:
+                    k, v = ln.split("=", 1); os.environ.setdefault(k.strip(), v.strip().strip("\"'"))
+_load_env()
+
+class LLMError(Exception): pass
+
+import contextvars, concurrent.futures as _cf
+OWNER = contextvars.ContextVar("qra_owner", default=None)
+_orig_submit = _cf.ThreadPoolExecutor.submit
+def _submit(self, fn, *a, **k):          # worker threads inherit the caller's context, so every model call is billed to the right user
+    return _orig_submit(self, contextvars.copy_context().run, fn, *a, **k)
+_cf.ThreadPoolExecutor.submit = _submit
+def meter(system, user, out):
+    o = OWNER.get()
+    if not o: return
+    try:
+        import db; db.add_usage(o, (len(system) + len(user)) // 4, len(out) // 4, 1)
+    except Exception: pass
+
+class RateLimited(LLMError):
+    def __init__(self, msg, retry_after): super().__init__(msg); self.retry_after = retry_after
+
+BUDGET = {}   # "provider:model" -> (remaining_tokens, as_of_time) from provider rate-limit headers
+COOL = {}   # "provider:model" -> unix time until which the engine is skipped (circuit breaker)
+def _retry_after(r): 
+    try: return float(r.headers.get("retry-after", 0)) or 6.0
+    except Exception: return 6.0
+
+def _note(key, h):
+    try:
+        if key and h.get("x-ratelimit-remaining-tokens") is not None: BUDGET[key] = (int(h["x-ratelimit-remaining-tokens"]), time.time())
+    except Exception: pass
+
+def _post(url, headers, body, timeout=180, tries=3, key=None):
+    for i in range(tries):
+        r = httpx.post(url, headers=headers, json=body, timeout=timeout)
+        if r.status_code == 429:
+            ra = _retry_after(r)
+            if ra <= 1.5 and i < tries - 1: time.sleep(ra); continue
+            raise RateLimited(f"{url.split('?')[0]} 429 (retry in {ra:.0f}s)", ra)     # fail over instead of waiting
+        if r.status_code in (500, 502, 503): time.sleep(2 ** i); continue
+        if r.status_code >= 400: raise LLMError(f"{url.split('?')[0]} {r.status_code}: {r.text[:200]}")
+        _note(key, r.headers); return r.json()
+    raise LLMError(f"{url.split('?')[0]} still {r.status_code} after {tries} tries")
+
+def _gemini_cfg(model, max_tokens, temperature):
+    cfg = {"temperature": temperature, "maxOutputTokens": max_tokens}
+    if model.startswith("gemini-2.5-pro"): cfg["thinkingConfig"] = {"thinkingBudget": 128}
+    elif model.startswith("gemini-2.5"): cfg["thinkingConfig"] = {"thinkingBudget": 0}
+    elif model.startswith("gemini-3") or model.startswith("gemini-4"): cfg["thinkingConfig"] = {"thinkingLevel": os.getenv("QRA_THINK_LEVEL", "low")}
+    return cfg
+
+def _groq_extra(model):
+    if "gpt-oss" in model: return {"reasoning_effort": os.getenv("QRA_GROQ_EFFORT", "low")}
+    if "qwen" in model: return {"reasoning_effort": "none"}
+    return {}
+
+class Provider:
+    name = ""; closed = False
+    def __init__(self, model): self.model = model
+    @property
+    def family(self): return self.name
+    def available(self): return False
+    def chat(self, system, user, max_tokens=2000, temperature=0.2): raise NotImplementedError
+    def stream(self, system, user, max_tokens=2000, temperature=0.2):
+        yield self.chat(system, user, max_tokens, temperature)
+    def __repr__(self): return f"{self.name}:{self.model}"
+
+class Gemini(Provider):
+    name, closed = "gemini", True
+    def available(self): return bool(os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"))
+    def chat(self, system, user, max_tokens=2000, temperature=0.2):
+        key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+        j = _post(f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent",
+                  {"x-goog-api-key": key},
+                  {"systemInstruction": {"parts": [{"text": system}]}, "contents": [{"role": "user", "parts": [{"text": user}]}],
+                   "generationConfig": _gemini_cfg(self.model, max_tokens, temperature)})
+        try: return "".join(p.get("text", "") for p in j["candidates"][0]["content"]["parts"])
+        except Exception: raise LLMError(f"gemini bad response: {str(j)[:200]}")
+
+def _sse_lines(r):
+    for ln in r.iter_lines():
+        if ln.startswith("data:"):
+            d = ln[5:].strip()
+            if d and d != "[DONE]": yield d
+
+def _gemini_stream(self, system, user, max_tokens=2000, temperature=0.2):
+    key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+    with httpx.stream("POST", f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:streamGenerateContent?alt=sse", headers={"x-goog-api-key": key}, timeout=180,
+                      json={"systemInstruction": {"parts": [{"text": system}]}, "contents": [{"role": "user", "parts": [{"text": user}]}], "generationConfig": _gemini_cfg(self.model, max_tokens, temperature)}) as r:
+        if r.status_code == 429: raise RateLimited("gemini stream 429", _retry_after(r))
+        if r.status_code >= 400: raise LLMError(f"gemini stream {r.status_code}")
+        for d in _sse_lines(r):
+            try: yield "".join(p.get("text", "") for p in json.loads(d)["candidates"][0]["content"]["parts"])
+            except Exception: pass
+Gemini.stream = _gemini_stream
+
+class Groq(Provider):
+    name, closed = "groq", True
+    def available(self): return bool(os.getenv("GROQ_API_KEY"))
+    def chat(self, system, user, max_tokens=2000, temperature=0.2):
+        j = _post("https://api.groq.com/openai/v1/chat/completions", {"Authorization": "Bearer " + os.environ["GROQ_API_KEY"]},
+                  {"model": self.model, "max_tokens": max_tokens, "temperature": temperature, **_groq_extra(self.model),
+                   "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}, key=str(self))
+        return j["choices"][0]["message"].get("content") or ""
+
+def _groq_stream(self, system, user, max_tokens=2000, temperature=0.2):
+    with httpx.stream("POST", "https://api.groq.com/openai/v1/chat/completions", headers={"Authorization": "Bearer " + os.environ["GROQ_API_KEY"]}, timeout=180,
+                      json={"model": self.model, "stream": True, "max_tokens": max_tokens, "temperature": temperature, **_groq_extra(self.model), "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}) as r:
+        _note(str(self), r.headers)
+        if r.status_code == 429: raise RateLimited("groq stream 429", _retry_after(r))
+        if r.status_code >= 400: raise LLMError(f"groq stream {r.status_code}")
+        for d in _sse_lines(r):
+            try: yield json.loads(d)["choices"][0]["delta"].get("content") or ""
+            except Exception: pass
+Groq.stream = _groq_stream
+
+_ollama_tags = {"t": 0, "names": []}
+_ollama_lock = threading.Semaphore(int(os.getenv("QRA_OLLAMA_PARALLEL", "1")))  # one local GPU/CPU: serialize
+def _installed():
+    if time.time() - _ollama_tags["t"] > 30:
+        try: _ollama_tags["names"] = [m["name"] for m in httpx.get("http://localhost:11434/api/tags", timeout=1.5).json()["models"]]
+        except Exception: _ollama_tags["names"] = []
+        _ollama_tags["t"] = time.time()
+    return _ollama_tags["names"]
+
+class Ollama(Provider):
+    name = "ollama"
+    def _resolve(self):  # "mixtral" -> "mixtral:8x7b" if installed; exact match first
+        names = _installed()
+        if self.model in names: return self.model
+        return next((n for n in names if n.split(":")[0] == self.model.split(":")[0] and (":" not in self.model or n.startswith(self.model))), None)
+    @property
+    def family(self): return "ollama/" + self.model.split(":")[0].rstrip("0123456789.")
+    def available(self): return self._resolve() is not None
+    def chat(self, system, user, max_tokens=2000, temperature=0.2):
+        with _ollama_lock:
+            j = _post("http://localhost:11434/api/chat", {}, {"model": self._resolve(), "stream": False,
+                      "keep_alive": "30m", "options": {"temperature": temperature, "num_predict": max_tokens, "num_ctx": 6144},
+                      "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}, timeout=600, tries=1)
+        return j["message"]["content"]
+
+def _ollama_stream(self, system, user, max_tokens=2000, temperature=0.2):
+    with _ollama_lock:
+        with httpx.stream("POST", "http://localhost:11434/api/chat", timeout=600, json={"model": self._resolve(), "stream": True, "keep_alive": "30m",
+                          "options": {"temperature": temperature, "num_predict": max_tokens, "num_ctx": 6144}, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}) as r:
+            if r.status_code >= 400: raise LLMError(f"ollama stream {r.status_code}")
+            for ln in r.iter_lines():
+                if ln:
+                    try: yield json.loads(ln).get("message", {}).get("content", "")
+                    except Exception: pass
+Ollama.stream = _ollama_stream
+
+class MLX(Provider):
+    """Local fine-tuned model served by `python -m mlx_lm.server --model train/fused --port 8081` (OpenAI-compatible)."""
+    name = "mlx"
+    def available(self):
+        try: return httpx.get("http://localhost:8081/v1/models", timeout=1.0).status_code == 200
+        except Exception: return False
+    def chat(self, system, user, max_tokens=2000, temperature=0.2):
+        j = _post("http://localhost:8081/v1/chat/completions", {}, {"model": "default_model", "max_tokens": max_tokens, "temperature": temperature,
+                  "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}, timeout=120, tries=1)
+        return j["choices"][0]["message"]["content"]
+
+class Mock(Provider):
+    name = "mock"
+    def available(self): return True
+    def chat(self, system, user, max_tokens=2000, temperature=0.2):
+        if "ROUTER" in system: return json.dumps({"mode": "shallow", "workflow": "explain", "assumptions": []})
+        if "PLANNER" in system: return json.dumps({"sub_questions": [user.split("QUESTION:")[-1].strip()[:200]], "queries": [user.split("QUESTION:")[-1].strip()[:100]], "math_concepts": []})
+        if "RESEARCHER" in system: return json.dumps({"notes": ["(mock) see sources [1]"], "follow_up_query": None})
+        if "VERIFIER" in system: return json.dumps({"supported": True, "issues": []})
+        return "(mock model) Retrieval worked but no real LLM is configured. Set GEMINI_API_KEY / GROQ_API_KEY or start Ollama."
+
+PROVIDERS = {"gemini": Gemini, "groq": Groq, "ollama": Ollama, "mlx": MLX, "mock": Mock}
+
+# Chosen from bench/engines.json + bench/eval_cloud.json. Groq free tier = 8k tokens/min PER MODEL, so roles are spread across
+# models (independent budgets) and Gemini is a separate pool; local models are the last resort.
+QW, G120, G20, GF = "groq:qwen/qwen3.8-27b", "groq:openai/gpt-oss-120b", "groq:openai/gpt-oss-20b", "gemini:gemini-2.5-flash"
+DEFAULTS = {  # role -> ordered failover chain
+    "router":     [QW, GF, G20, "ollama:qwen2.5:7b"],
+    "planner":    [QW, GF, G20, "ollama:qwen2.5:7b"],
+    "researcher": [G20, GF, QW, "ollama:qwen2.5:7b"],
+    "structured": [QW, GF, G20, "mlx:qc", "ollama:qwen2.5:7b"],
+    "math":       [G120, GF, QW, "ollama:qwen2.5:14b", "ollama:qwen2.5:7b"],
+    "writer":     [G120, GF, QW, "ollama:qwen2.5:14b", "ollama:qwen2.5:7b"],
+    "verifier":   [GF, G20, QW, "ollama:gemma3:4b"],
+}
+FAST = [QW, GF, G20, "mlx:qc", "ollama:qwen2.5:7b"]
+
+def make(spec):
+    n, m = spec.split(":", 1)
+    return PROVIDERS[n](m)
+
+class Router:
+    """role -> failover chain. `avoid` = family of the writer, so the verifier is a different model family when possible."""
+    def __init__(self, overrides=None):
+        self.chains = {}
+        for role, d in DEFAULTS.items():
+            specs = (overrides or {}).get(role) or [s for s in os.getenv(f"QRA_{role.upper()}", "").split(",") if s] or d
+            self.chains[role] = [make(s) for s in specs]
+        self.fast_chain = [make(x) for x in ([s for s in os.getenv("QRA_FAST", "").split(",") if s] or FAST)]
+        self.usage = {}; self.last_errors = []
+    def chain(self, role, avoid=None, fast=False, need=0):
+        now = time.time(); c = [p for p in (self.fast_chain if fast else self.chains[role]) if COOL.get(str(p), 0) <= now and p.available()]
+        def has_room(p):   # Groq reports remaining tokens/minute; the budget refills within ~60s
+            b = BUDGET.get(str(p)); return b is None or now - b[1] > 60 or b[0] >= need
+        c = [p for p in c if has_room(p)] + [p for p in c if not has_room(p)]
+        if avoid: c = [p for p in c if p.family != avoid] + [p for p in c if p.family == avoid]
+        return c + [Mock("mock")]
+    CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".cache", "llm")
+    def _ck(self, role, system, user, fast, kw): return os.path.join(self.CACHE, hashlib.sha1(json.dumps([role, system, user, fast, kw], sort_keys=True, default=str).encode()).hexdigest())
+    def stream(self, role, system, user, avoid=None, fast=False, **kw):
+        """Yields (provider_or_None, text_chunk). Cached replies come back instantly as one chunk."""
+        ck = self._ck(role, system, user, fast, kw); nocache = os.getenv("QRA_NOCACHE")
+        if not nocache and os.path.exists(ck): yield None, open(ck).read(); return
+        errs = []
+        for p in self.chain(role, avoid, fast, need=(len(system) + len(user)) // 3 + kw.get('max_tokens', 800)):
+            got = []
+            try:
+                for ch in p.stream(system, user, **kw):
+                    if ch: got.append(ch); yield p, ch
+                out = "".join(got); self.usage[str(p)] = self.usage.get(str(p), 0) + 1; meter(system, user, out)
+                if out and not nocache and p.name != "mock": os.makedirs(self.CACHE, exist_ok=True); open(ck, "w").write(out)
+                return
+            except Exception as e:
+                if isinstance(e, RateLimited): COOL[str(p)] = time.time() + min(e.retry_after, 45)
+                errs.append(f"{p}: {e}"); self.last_errors = errs
+                if got: return        # partial output already shown; do not splice another model's text
+        raise LLMError("; ".join(errs))
+    def call(self, role, system, user, avoid=None, fast=False, **kw):
+        ck = self._ck(role, system, user, fast, kw); nocache = os.getenv("QRA_NOCACHE")
+        if not nocache and os.path.exists(ck): return Mock("cache"), open(ck).read()
+        errs = []
+        for p in self.chain(role, avoid, fast, need=(len(system) + len(user)) // 3 + kw.get('max_tokens', 800)):
+            try:
+                out = p.chat(system, user, **kw); self.usage[str(p)] = self.usage.get(str(p), 0) + 1; meter(system, user, out)
+                if out and not nocache and p.name != "mock": os.makedirs(self.CACHE, exist_ok=True); open(ck, "w").write(out)
+                return p, out
+            except Exception as e:
+                if isinstance(e, RateLimited): COOL[str(p)] = time.time() + min(e.retry_after, 45)
+                errs.append(f"{p}: {e}"); self.last_errors = errs
+        raise LLMError("; ".join(errs))
+    def status(self):
+        return {role: [dict(model=str(p), ok=p.available()) for p in c] for role, c in self.chains.items()}

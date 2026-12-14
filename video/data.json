@@ -1,0 +1,1518 @@
+{
+ "research": {
+  "question": "How does Grover search achieve a quadratic speedup?",
+  "takeaway": "",
+  "answer": "## What the literature establishes\nGrover's search algorithm and its generalization, quantum amplitude amplification, provide a quadratic advantage over classical algorithms for unstructured search and related tasks [2, 6]. Classical algorithms require examining on average $O(N)$ items (or $N/2$ queries for a 50% success probability) to find a target in a database of size $N$ [14]. In contrast, quantum mechanical systems leverage superposition and phase adjustments to inspect multiple states simultaneously [14], reducing the required number of queries to $O(\\sqrt{N})$ [2, 6]. \n\nHowever, practical execution in the NISQ era is constrained by gate noise, which limits the size and depth of quantum circuits that can be executed reliably [8, 11]. While small-scale demonstrations are widely implemented [9, 16], achieving fault-tolerant quadratic speedups at scale remains an engineering challenge [8].\n\n---\n\n## Standard derivations: Success probability and geometric interpretation\n\n### Intuition\nThe success probability of Grover's search algorithm increases with each iteration until it reaches a peak, after which it overrotates and decreases. The geometric interpretation views the process as successive rotations within a two-dimensional subspace spanned by the initial uniform superposition state and the target state.\n\n### Definition and Derivation\nLet $N$ be the total number of states, ",
+  "sources": [
+   {
+    "n": 2,
+    "title": "Fixed-Point Quantum Search with an Optimal Number of Queries",
+    "authors": [
+     "Theodore J. Yoder",
+     "Guang Hao Low",
+     "Isaac L. Chuang"
+    ],
+    "year": 2014
+   },
+   {
+    "n": 6,
+    "title": "Iterative quantum amplitude estimation",
+    "authors": [
+     "Dmitry Grinko",
+     "Julien Gacon",
+     "Christa Zoufal"
+    ],
+    "year": 2021
+   },
+   {
+    "n": 8,
+    "title": "Noisy intermediate-scale quantum algorithms",
+    "authors": [
+     "Kishor Bharti",
+     "Alba Cervera-Lierta",
+     "Thi Ha Kyaw"
+    ],
+    "year": 2022
+   },
+   {
+    "n": 14,
+    "title": "A fast quantum mechanical algorithm for database search",
+    "authors": [
+     "Lov K. Grover"
+    ],
+    "year": 1996
+   }
+  ],
+  "verified": true,
+  "checks": [
+   {
+    "statement": "arcsin(sqrt(1/4)) == pi/6",
+    "ok": true,
+    "max_rel_err": 0.0,
+    "symbolic": null,
+    "method": "numeric at 12 random points"
+   },
+   {
+    "statement": "Grover n=3: simulated success peaks at the predicted ~(pi/4)*sqrt(2^n) = 2 iterations",
+    "ok": true,
+    "measured": 0.9453,
+    "method": "simulation"
+   },
+   {
+    "statement": "parameter-shift gradient equals analytic -sin(theta) at theta=0.3",
+    "ok": true,
+    "method": "simulation"
+   },
+   {
+    "statement": "parameter-shift gradient equals analytic -sin(theta) at theta=1.1",
+    "ok": true,
+    "method": "simulation"
+   }
+  ],
+  "suggestions": []
+ },
+ "grover_circuit": {
+  "n": 3,
+  "gates": [
+   {
+    "g": "h",
+    "q": [
+     0
+    ]
+   },
+   {
+    "g": "h",
+    "q": [
+     1
+    ]
+   },
+   {
+    "g": "h",
+    "q": [
+     2
+    ]
+   },
+   {
+    "g": "x",
+    "q": [
+     1
+    ]
+   },
+   {
+    "g": "mcz",
+    "q": [
+     0,
+     1,
+     2
+    ]
+   },
+   {
+    "g": "x",
+    "q": [
+     1
+    ]
+   },
+   {
+    "g": "h",
+    "q": [
+     0
+    ]
+   },
+   {
+    "g": "h",
+    "q": [
+     1
+    ]
+   },
+   {
+    "g": "h",
+    "q": [
+     2
+    ]
+   },
+   {
+    "g": "x",
+    "q": [
+     0
+    ]
+   },
+   {
+    "g": "x",
+    "q": [
+     1
+    ]
+   },
+   {
+    "g": "x",
+    "q": [
+     2
+    ]
+   },
+   {
+    "g": "mcz",
+    "q": [
+     0,
+     1,
+     2
+    ]
+   },
+   {
+    "g": "x",
+    "q": [
+     0
+    ]
+   },
+   {
+    "g": "x",
+    "q": [
+     1
+    ]
+   },
+   {
+    "g": "x",
+    "q": [
+     2
+    ]
+   },
+   {
+    "g": "h",
+    "q": [
+     0
+    ]
+   },
+   {
+    "g": "h",
+    "q": [
+     1
+    ]
+   },
+   {
+    "g": "h",
+    "q": [
+     2
+    ]
+   },
+   {
+    "g": "x",
+    "q": [
+     1
+    ]
+   },
+   {
+    "g": "mcz",
+    "q": [
+     0,
+     1,
+     2
+    ]
+   },
+   {
+    "g": "x",
+    "q": [
+     1
+    ]
+   },
+   {
+    "g": "h",
+    "q": [
+     0
+    ]
+   },
+   {
+    "g": "h",
+    "q": [
+     1
+    ]
+   },
+   {
+    "g": "h",
+    "q": [
+     2
+    ]
+   },
+   {
+    "g": "x",
+    "q": [
+     0
+    ]
+   },
+   {
+    "g": "x",
+    "q": [
+     1
+    ]
+   },
+   {
+    "g": "x",
+    "q": [
+     2
+    ]
+   },
+   {
+    "g": "mcz",
+    "q": [
+     0,
+     1,
+     2
+    ]
+   },
+   {
+    "g": "x",
+    "q": [
+     0
+    ]
+   },
+   {
+    "g": "x",
+    "q": [
+     1
+    ]
+   },
+   {
+    "g": "x",
+    "q": [
+     2
+    ]
+   },
+   {
+    "g": "h",
+    "q": [
+     0
+    ]
+   },
+   {
+    "g": "h",
+    "q": [
+     1
+    ]
+   },
+   {
+    "g": "h",
+    "q": [
+     2
+    ]
+   }
+  ]
+ },
+ "grover_curve": {
+  "series": [
+   {
+    "name": "measured P(marked)",
+    "x": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "y": [
+     0.12499999999999994,
+     0.7812499999999989,
+     0.9453124999999978,
+     0.33007812499999883,
+     0.012207031249999958,
+     0.547973632812497
+    ]
+   },
+   {
+    "name": "theory sin^2((2k+1)theta)",
+    "x": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "y": [
+     0.12499999999999997,
+     0.7812499999999999,
+     0.9453125000000001,
+     0.330078125,
+     0.012207031249999894,
+     0.5479736328125
+    ]
+   }
+  ],
+  "summary": {
+   "n": 3,
+   "marked": "101",
+   "peak_iteration": 2,
+   "peak_probability": 0.9453124999999978,
+   "theory_optimal_iteration": 2,
+   "classical_queries": 4,
+   "quantum_queries": 2
+  }
+ },
+ "sim": {
+  "circuit": {
+   "n": 3,
+   "gates": [
+    {
+     "g": "h",
+     "q": [
+      0
+     ]
+    },
+    {
+     "g": "cx",
+     "q": [
+      0,
+      1
+     ]
+    },
+    {
+     "g": "cx",
+     "q": [
+      1,
+      2
+     ]
+    }
+   ]
+  },
+  "counts": {
+   "000": 419,
+   "001": 1,
+   "011": 11,
+   "100": 7,
+   "110": 2,
+   "111": 460
+  },
+  "probs": {
+   "000": 0.4999999999999999,
+   "111": 0.4999999999999999
+  },
+  "amplitudes": {
+   "000": [
+    0.7071067811865475,
+    0.0
+   ],
+   "111": [
+    0.7071067811865475,
+    0.0
+   ]
+  },
+  "bloch": [
+   [
+    0.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    0.0
+   ]
+  ],
+  "entropy": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "stats": {
+   "gates": 3,
+   "depth": 3,
+   "cnot_count": 2,
+   "swaps": 0
+  },
+  "qasm": "OPENQASM 2.0;\ninclude \"qelib1.inc\";\nqreg q[3];\ncreg c[3];\nh q[0];\ncx q[0],q[1];\ncx q[1],q[2];\nmeasure q -> c;"
+ },
+ "lab": {
+  "comparison": {
+   "cnot_equivalent_reduction": 0,
+   "depth_reduction": 25,
+   "routing_swaps_inserted": 9
+  },
+  "routed": 51,
+  "refined": 51,
+  "swaps": 9,
+  "depth_a": 80,
+  "depth_b": 55,
+  "ideal": {
+   "110": 19,
+   "111": 25,
+   "100": 16,
+   "001": 16,
+   "011": 16,
+   "000": 14,
+   "010": 15,
+   "101": 1927
+  },
+  "noisy": {
+   "110": 128,
+   "111": 172,
+   "000": 126,
+   "010": 128,
+   "001": 180,
+   "100": 142,
+   "011": 130,
+   "101": 1042
+  },
+  "seq": [
+   {
+    "gate": "u",
+    "qubits": [
+     0
+    ],
+    "params": [
+     1.5707963267948966,
+     0.0,
+     3.141592653589793
+    ]
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     1
+    ],
+    "params": [
+     1.5707963267948968,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     2
+    ],
+    "params": [
+     1.5707963267948966,
+     0.0,
+     3.141592653589793
+    ]
+   },
+   {
+    "gate": "cx",
+    "qubits": [
+     1,
+     2
+    ],
+    "params": []
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     2
+    ],
+    "params": [
+     0.0,
+     0.0,
+     -0.7853981633974483
+    ]
+   },
+   {
+    "gate": "swap",
+    "qubits": [
+     2,
+     1
+    ],
+    "params": []
+   },
+   {
+    "gate": "cx",
+    "qubits": [
+     0,
+     1
+    ],
+    "params": []
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     1
+    ],
+    "params": [
+     0.0,
+     0.0,
+     0.7853981633974483
+    ]
+   },
+   {
+    "gate": "cx",
+    "qubits": [
+     2,
+     1
+    ],
+    "params": []
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     1
+    ],
+    "params": [
+     0.0,
+     0.0,
+     -0.7853981633974483
+    ]
+   },
+   {
+    "gate": "cx",
+    "qubits": [
+     0,
+     1
+    ],
+    "params": []
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     1
+    ],
+    "params": [
+     1.5707963267948968,
+     0.0,
+     0.7853981633974478
+    ]
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     2
+    ],
+    "params": [
+     0.0,
+     0.0,
+     0.7853981633974483
+    ]
+   },
+   {
+    "gate": "swap",
+    "qubits": [
+     2,
+     1
+    ],
+    "params": []
+   },
+   {
+    "gate": "cx",
+    "qubits": [
+     0,
+     1
+    ],
+    "params": []
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     0
+    ],
+    "params": [
+     0.0,
+     0.0,
+     0.7853981633974483
+    ]
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     1
+    ],
+    "params": [
+     0.0,
+     0.0,
+     -0.7853981633974483
+    ]
+   },
+   {
+    "gate": "cx",
+    "qubits": [
+     0,
+     1
+    ],
+    "params": []
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     0
+    ],
+    "params": [
+     1.5707963267948968,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     1
+    ],
+    "params": [
+     1.5707963267948963,
+     -3.141592653589793,
+     0.0
+    ]
+   },
+   {
+    "gate": "cx",
+    "qubits": [
+     1,
+     2
+    ],
+    "params": []
+   },
+   {
+    "gate": "swap",
+    "qubits": [
+     0,
+     1
+    ],
+    "params": []
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     2
+    ],
+    "params": [
+     0.0,
+     0.0,
+     -0.7853981633974483
+    ]
+   },
+   {
+    "gate": "cx",
+    "qubits": [
+     1,
+     2
+    ],
+    "params": []
+   },
+   {
+    "gate": "swap",
+    "qubits": [
+     0,
+     1
+    ],
+    "params": []
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     2
+    ],
+    "params": [
+     0.0,
+     0.0,
+     0.7853981633974483
+    ]
+   },
+   {
+    "gate": "cx",
+    "qubits": [
+     1,
+     2
+    ],
+    "params": []
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     1
+    ],
+    "params": [
+     0.0,
+     0.0,
+     0.7853981633974483
+    ]
+   },
+   {
+    "gate": "swap",
+    "qubits": [
+     0,
+     1
+    ],
+    "params": []
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     2
+    ],
+    "params": [
+     0.0,
+     0.0,
+     -0.7853981633974483
+    ]
+   },
+   {
+    "gate": "cx",
+    "qubits": [
+     1,
+     2
+    ],
+    "params": []
+   },
+   {
+    "gate": "cx",
+    "qubits": [
+     1,
+     0
+    ],
+    "params": []
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     0
+    ],
+    "params": [
+     0.0,
+     0.0,
+     -0.7853981633974483
+    ]
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     1
+    ],
+    "params": [
+     0.0,
+     0.0,
+     0.7853981633974483
+    ]
+   },
+   {
+    "gate": "cx",
+    "qubits": [
+     1,
+     0
+    ],
+    "params": []
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     0
+    ],
+    "params": [
+     1.5707963267948963,
+     -3.141592653589793,
+     0.0
+    ]
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     1
+    ],
+    "params": [
+     1.5707963267948968,
+     -3.141592653589793,
+     -3.141592653589793
+    ]
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     2
+    ],
+    "params": [
+     1.5707963267948968,
+     -3.141592653589793,
+     -2.3561944901923457
+    ]
+   },
+   {
+    "gate": "swap",
+    "qubits": [
+     2,
+     1
+    ],
+    "params": []
+   },
+   {
+    "gate": "cx",
+    "qubits": [
+     0,
+     1
+    ],
+    "params": []
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     1
+    ],
+    "params": [
+     0.0,
+     0.0,
+     -0.7853981633974483
+    ]
+   },
+   {
+    "gate": "cx",
+    "qubits": [
+     2,
+     1
+    ],
+    "params": []
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     1
+    ],
+    "params": [
+     0.0,
+     0.0,
+     0.7853981633974483
+    ]
+   },
+   {
+    "gate": "cx",
+    "qubits": [
+     0,
+     1
+    ],
+    "params": []
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     0
+    ],
+    "params": [
+     0.0,
+     0.0,
+     0.7853981633974483
+    ]
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     1
+    ],
+    "params": [
+     0.0,
+     0.0,
+     -0.7853981633974483
+    ]
+   },
+   {
+    "gate": "cx",
+    "qubits": [
+     2,
+     1
+    ],
+    "params": []
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     1
+    ],
+    "params": [
+     1.5707963267948968,
+     0.0,
+     0.7853981633974478
+    ]
+   },
+   {
+    "gate": "swap",
+    "qubits": [
+     2,
+     1
+    ],
+    "params": []
+   },
+   {
+    "gate": "cx",
+    "qubits": [
+     1,
+     0
+    ],
+    "params": []
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     0
+    ],
+    "params": [
+     0.0,
+     0.0,
+     -0.7853981633974483
+    ]
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     1
+    ],
+    "params": [
+     0.0,
+     0.0,
+     0.7853981633974483
+    ]
+   },
+   {
+    "gate": "cx",
+    "qubits": [
+     1,
+     0
+    ],
+    "params": []
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     0
+    ],
+    "params": [
+     1.5707963267948963,
+     -3.141592653589793,
+     0.0
+    ]
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     1
+    ],
+    "params": [
+     1.5707963267948968,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "gate": "swap",
+    "qubits": [
+     2,
+     1
+    ],
+    "params": []
+   },
+   {
+    "gate": "cx",
+    "qubits": [
+     0,
+     1
+    ],
+    "params": []
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     1
+    ],
+    "params": [
+     0.0,
+     0.0,
+     -0.7853981633974483
+    ]
+   },
+   {
+    "gate": "cx",
+    "qubits": [
+     2,
+     1
+    ],
+    "params": []
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     1
+    ],
+    "params": [
+     0.0,
+     0.0,
+     0.7853981633974483
+    ]
+   },
+   {
+    "gate": "cx",
+    "qubits": [
+     0,
+     1
+    ],
+    "params": []
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     0
+    ],
+    "params": [
+     0.0,
+     0.0,
+     0.7853981633974483
+    ]
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     1
+    ],
+    "params": [
+     0.0,
+     0.0,
+     -0.7853981633974483
+    ]
+   },
+   {
+    "gate": "cx",
+    "qubits": [
+     2,
+     1
+    ],
+    "params": []
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     1
+    ],
+    "params": [
+     1.5707963267948968,
+     -3.141592653589793,
+     -2.3561944901923457
+    ]
+   },
+   {
+    "gate": "swap",
+    "qubits": [
+     0,
+     1
+    ],
+    "params": []
+   },
+   {
+    "gate": "cx",
+    "qubits": [
+     2,
+     1
+    ],
+    "params": []
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     1
+    ],
+    "params": [
+     0.0,
+     0.0,
+     -0.7853981633974483
+    ]
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     2
+    ],
+    "params": [
+     0.0,
+     0.0,
+     0.7853981633974483
+    ]
+   },
+   {
+    "gate": "cx",
+    "qubits": [
+     2,
+     1
+    ],
+    "params": []
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     1
+    ],
+    "params": [
+     1.5707963267948968,
+     -3.141592653589793,
+     -3.141592653589793
+    ]
+   },
+   {
+    "gate": "u",
+    "qubits": [
+     2
+    ],
+    "params": [
+     1.5707963267948968,
+     -3.141592653589793,
+     -3.141592653589793
+    ]
+   }
+  ],
+  "qubits": 3
+ },
+ "advantage": {
+  "series": [
+   {
+    "name": "classical (measured average queries)",
+    "x": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "y": [
+     2.5175,
+     4.6425,
+     8.2725,
+     16.5475,
+     35.27,
+     62.39,
+     126.7825
+    ]
+   },
+   {
+    "name": "Grover (measured optimal iterations)",
+    "x": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "y": [
+     1,
+     2,
+     3,
+     4,
+     6,
+     8,
+     12
+    ]
+   },
+   {
+    "name": "theory (pi/4)*sqrt(N)",
+    "x": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "y": [
+     1.5707963267948966,
+     2.221441469079183,
+     3.141592653589793,
+     4.442882938158366,
+     6.283185307179586,
+     8.885765876316732,
+     12.566370614359172
+    ]
+   }
+  ],
+  "summary": {
+   "classical_scaling_exponent": 0.948,
+   "quantum_scaling_exponent": 0.563,
+   "speedup_at_max_n": 10.57,
+   "n_max": 8,
+   "note": "exponents are the slope of log2(queries) per added qubit: 1.0 means ~N, 0.5 means ~sqrt(N). Advantage is in oracle queries on ideal hardware, not wall-clock time"
+  },
+  "xlabel": "qubits n (database size 2^n)",
+  "ylabel": "oracle queries",
+  "kind": "grover_vs_classical",
+  "params": {
+   "nmax": 8,
+   "trials": 400
+  },
+  "seed": 1234,
+  "run_id": "1797235872931-experiment"
+ },
+ "memory": {
+  "first_n_over_16GiB": 31,
+  "first_n_over_1PiB": 47,
+  "gib_at_nmax": 16777216.0,
+  "bytes_per_amplitude": 16,
+  "note": "analytic: complex128 amplitudes; log10 axis"
+ },
+ "review": {
+  "title": "real_paper_demo",
+  "counts": {
+   "supported": 5,
+   "partially_supported": 2,
+   "contradicted": 0,
+   "unverifiable": 0,
+   "needs_source": 0
+  },
+  "coverage": {
+   "claims": 7,
+   "claimsWithEvidence": 7,
+   "claimsWithCitation": 7,
+   "anchors": 8,
+   "references": 3,
+   "referencesResolved": 3
+  },
+  "findings": [
+   {
+    "id": "c-96362d2f03",
+    "text": "The results above follow the cited studies on variational quantum circuits [1].",
+    "page": 1,
+    "section": "Conclusion",
+    "verdict": "supported",
+    "severity": "error",
+    "integrity": "misused",
+    "confidence": 0.63,
+    "reason": "the cited paper does not state this",
+    "fix": "No change. Keep the citation.",
+    "evidence": [
+     {
+      "source": "Hamiltonian variational ansatz without barren plateaus",
+      "tier": "peer_reviewed",
+      "section": "Abstract",
+      "page": 1,
+      "quote": "In this paper, we solve this problem for the Hamiltonian variational ansatz (HVA), which is widely studied for solving quantum many-body problems.",
+      "relation": "supports",
+      "reason": ""
+     },
+     {
+      "source": "Energy-dependent barren plateau in bosonic variational quantum circuits",
+      "tier": "peer_reviewed",
+      "section": "Abstract",
+      "page": 1,
+      "quote": "Bosonic continuous-variable Variational quantum circuits (VQCs) are crucial for information processing in cavity quantum electrodynamics and optical systems, widely applicable in quantum communication, sensing and error correction.",
+      "relation": "supports",
+      "reason": ""
+     }
+    ]
+   },
+   {
+    "id": "c-12a17a033b",
+    "text": "Similar to classic machine-learning models, VQCs can be trained through various optimization approaches, such as gradient-based or gradient-free methods [3].",
+    "page": 1,
+    "section": "Introduction",
+    "verdict": "partially_supported",
+    "severity": "risk",
+    "integrity": "verified",
+    "confidence": 1.0,
+    "reason": "the source states this with a condition",
+    "fix": "Add the condition: \"Similar to classic machine-learning models, VQCs can be trained through various optimization approaches, such as gradient-based or gradient-free methods.\" [arxiv-2407.17706]",
+    "evidence": [
+     {
+      "source": "Investigating and Mitigating Barren Plateaus in Variational Quantum Circuits: A Survey",
+      "tier": "preprint",
+      "section": "Abstract",
+      "page": 1,
+      "quote": "Similar to classic machine-learning models, VQCs can be trained through various optimization approaches, such as gradient-based or gradient-free methods.",
+      "relation": "supports",
+      "reason": ""
+     }
+    ]
+   },
+   {
+    "id": "c-5e3ff31e0b",
+    "text": "Entanglement entropy analysis reveals that structured ansatze operate in a sub-maximal entanglement regime consistent with trainability [2].",
+    "page": 1,
+    "section": "Introduction",
+    "verdict": "partially_supported",
+    "severity": "risk",
+    "integrity": "verified",
+    "confidence": 1.0,
+    "reason": "the source states this with a condition",
+    "fix": "Add the condition: \"Entanglement entropy analysis reveals that structured ansatze operate in a sub-maximal entanglement regime consistent with trainability.\" [arxiv-2604.09957]",
+    "evidence": [
+     {
+      "source": "Mitigating Barren Plateaus in Variational Quantum Circuits through PDE-Constrained Loss Functions",
+      "tier": "preprint",
+      "section": "Abstract",
+      "page": 1,
+      "quote": "Entanglement entropy analysis reveals that structured ansatze operate in a sub-maximal entanglement regime consistent with trainability.",
+      "relation": "supports",
+      "reason": ""
+     }
+    ]
+   },
+   {
+    "id": "c-029091ccc4",
+    "text": "The entanglement-induced barren plateau is an exponential vanishing of the parameter gradients with system size that limits the practical application of variational quantum algorithms (VQA) [1].",
+    "page": 1,
+    "section": "Abstract",
+    "verdict": "supported",
+    "severity": "none",
+    "integrity": "verified",
+    "confidence": 1.0,
+    "reason": "",
+    "fix": "No change. Keep the citation.",
+    "evidence": [
+     {
+      "source": "Measurement-Induced Landscape Transitions and Coding Barren Plateaus in Hybrid Variational Quantum Circuits",
+      "tier": "preprint",
+      "section": "Abstract",
+      "page": 1,
+      "quote": "The entanglement-induced barren plateau is an exponential vanishing of the parameter gradients with system size that limits the practical application of variational quantum algorithms (VQA).",
+      "relation": "supports",
+      "reason": ""
+     },
+     {
+      "source": "Can Classical Initialization Help Variational Quantum Circuits Escape the Barren Plateau?",
+      "tier": "preprint",
+      "section": "Abstract",
+      "page": 1,
+      "quote": "Variational quantum algorithms (VQAs) have emerged as a leading paradigm in near-term quantum computing, yet their performance can be hindered by the so-called barren plateau problem, where gradients vanish exponentially with system size or circuit depth.",
+      "relation": "supports",
+      "reason": ""
+     }
+    ]
+   },
+   {
+    "id": "c-2fd8d23df7",
+    "text": "This hypothesis is supported by a numerical study that includes cost-gradient variances, visualizations of the optimization runs and cost-landscape, and a quantum-classical channel mutual information measure [1].",
+    "page": 1,
+    "section": "Abstract",
+    "verdict": "supported",
+    "severity": "none",
+    "integrity": "verified",
+    "confidence": 1.0,
+    "reason": "",
+    "fix": "No change. Keep the citation.",
+    "evidence": [
+     {
+      "source": "Measurement-Induced Landscape Transitions and Coding Barren Plateaus in Hybrid Variational Quantum Circuits",
+      "tier": "preprint",
+      "section": "Abstract",
+      "page": 1,
+      "quote": "This hypothesis is supported by a numerical study that includes cost-gradient variances, visualizations of the optimization runs and cost-landscape, and a quantum-classical channel mutual information measure.",
+      "relation": "supports",
+      "reason": ""
+     }
+    ]
+   },
+   {
+    "id": "c-bb8b143112",
+    "text": "In recent years, variational quantum circuits (VQCs) have been widely explored to advance quantum circuits against classic models on various domains, such as quantum chemistry and quantum machine learning [3].",
+    "page": 1,
+    "section": "Introduction",
+    "verdict": "supported",
+    "severity": "none",
+    "integrity": "verified",
+    "confidence": 1.0,
+    "reason": "",
+    "fix": "No change. Keep the citation.",
+    "evidence": [
+     {
+      "source": "Investigating and Mitigating Barren Plateaus in Variational Quantum Circuits: A Survey",
+      "tier": "preprint",
+      "section": "Abstract",
+      "page": 1,
+      "quote": "In recent years, variational quantum circuits (VQCs) have been widely explored to advance quantum circuits against classic models on various domains, such as quantum chemistry and quantum machine learning.",
+      "relation": "supports",
+      "reason": ""
+     }
+    ]
+   },
+   {
+    "id": "c-df13136ec1",
+    "text": "The barren plateau phenomenon; where cost function gradients vanish exponentially with system size; remains a fundamental obstacle to training variational quantum circuits (VQCs) at scale [2].",
+    "page": 1,
+    "section": "Introduction",
+    "verdict": "supported",
+    "severity": "none",
+    "integrity": "verified",
+    "confidence": 1.0,
+    "reason": "",
+    "fix": "No change. Keep the citation.",
+    "evidence": [
+     {
+      "source": "Mitigating Barren Plateaus in Variational Quantum Circuits through PDE-Constrained Loss Functions",
+      "tier": "preprint",
+      "section": "Abstract",
+      "page": 1,
+      "quote": "The barren plateau phenomenon; where cost function gradients vanish exponentially with system size; remains a fundamental obstacle to training variational quantum circuits (VQCs) at scale.",
+      "relation": "supports",
+      "reason": ""
+     },
+     {
+      "source": "Can Classical Initialization Help Variational Quantum Circuits Escape the Barren Plateau?",
+      "tier": "preprint",
+      "section": "Abstract",
+      "page": 1,
+      "quote": "Variational quantum algorithms (VQAs) have emerged as a leading paradigm in near-term quantum computing, yet their performance can be hindered by the so-called barren plateau problem, where gradients vanish exponentially with system size or circuit depth.",
+      "relation": "supports",
+      "reason": ""
+     }
+    ]
+   }
+  ],
+  "library_name": "20 real arXiv quantum papers (abstract-level evidence)",
+  "report_id": "c983ca3ab1d54dc0-arxiv"
+ },
+ "concepts": [
+  {
+   "name": "Barren plateaus",
+   "field": "Variational",
+   "source": "verified",
+   "understanding": "Learning"
+  },
+  {
+   "name": "Grover amplitude amplification",
+   "field": "Algorithms",
+   "source": "verified",
+   "understanding": "Mastered"
+  },
+  {
+   "name": "GHZ state",
+   "field": "Entanglement",
+   "source": "needs_source",
+   "understanding": "Mastered"
+  },
+  {
+   "name": "Parameter-shift rule",
+   "field": "Variational",
+   "source": "verified",
+   "understanding": "Learning"
+  },
+  {
+   "name": "Qubit routing and SWAP insertion",
+   "field": "Transpilation",
+   "source": "verified",
+   "understanding": "To learn"
+  },
+  {
+   "name": "Zero-noise extrapolation",
+   "field": "Error mitigation",
+   "source": "verified",
+   "understanding": "To learn"
+  }
+ ],
+ "commands": [
+  "research",
+  "study",
+  "simulate",
+  "reproduce",
+  "advantage",
+  "optimize",
+  "review",
+  "web",
+  "task",
+  "demo"
+ ],
+ "bench": {
+  "done": 51,
+  "total": 51,
+  "coverage": 0.963,
+  "cite_valid": "43/45",
+  "grounded": 0.82
+ },
+ "train": {
+  "before": 0.2,
+  "after": 0.85,
+  "n": 40,
+  "sec_before": 16.0,
+  "sec_after": 6.1
+ }
+}

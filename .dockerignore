@@ -1,0 +1,6 @@
+.env
+runs/
+.cache/
+__pycache__/
+train/fused/
+train/adapters/

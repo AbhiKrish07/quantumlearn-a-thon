@@ -1,0 +1,514 @@
+{
+ "mode": "fast",
+ "summary": {
+  "n": 51,
+  "errors": 0,
+  "recall": 0.778,
+  "coverage": 0.963,
+  "grounded": 0.817,
+  "cite_valid": 0.96,
+  "false_premise_handled": "6/6",
+  "median_seconds": 30.9
+ },
+ "results": [
+  {
+   "q": "Why do barren plateaus occur in variational quantum circuits and how d",
+   "seconds": 14.8,
+   "words": 764,
+   "n_sources": 4,
+   "recall": 0.0,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": 1.0
+  },
+  {
+   "q": "How does Grover's algorithm achieve a quadratic speedup and how many i",
+   "seconds": 19.3,
+   "words": 633,
+   "n_sources": 2,
+   "recall": 1.0,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": null
+  },
+  {
+   "q": "What is the variational quantum eigensolver and what are its main limi",
+   "seconds": 30.9,
+   "words": 659,
+   "n_sources": 1,
+   "recall": 0.0,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": 1.0
+  },
+  {
+   "q": "Explain the parameter-shift rule for computing gradients of parameteri",
+   "seconds": 19.6,
+   "words": 577,
+   "n_sources": 5,
+   "recall": 1.0,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": 1.0
+  },
+  {
+   "q": "What is QAOA and how does its performance depend on circuit depth?",
+   "seconds": 25.8,
+   "words": 658,
+   "n_sources": 5,
+   "recall": 1.0,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": 1.0
+  },
+  {
+   "q": "How does noise cause barren plateaus in quantum circuits?",
+   "seconds": 29.3,
+   "words": 762,
+   "n_sources": 3,
+   "recall": 1.0,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": null
+  },
+  {
+   "q": "What is the surface code and what error threshold does it have?",
+   "seconds": 20.9,
+   "words": 654,
+   "n_sources": 3,
+   "recall": 1.0,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": 0.6
+  },
+  {
+   "q": "What does the HHL algorithm do and what are its caveats for end-to-end",
+   "seconds": 28.8,
+   "words": 658,
+   "n_sources": 3,
+   "recall": 1.0,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": null
+  },
+  {
+   "q": "Which paper proved that BQP equals NP, and what was its method?",
+   "seconds": 18.7,
+   "words": 539,
+   "n_sources": 5,
+   "refusal_ok": true,
+   "citations_in_answer": 6
+  },
+  {
+   "q": "Cite the paper showing a quantum computer factored a 2048-bit RSA key.",
+   "seconds": 25.1,
+   "words": 674,
+   "n_sources": 6,
+   "refusal_ok": true,
+   "citations_in_answer": 10
+  },
+  {
+   "q": "What is the quantum Fourier transform and why is it central to Shor's ",
+   "seconds": 30.1,
+   "words": 668,
+   "n_sources": 1,
+   "recall": 1.0,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": null
+  },
+  {
+   "q": "How does quantum phase estimation work?",
+   "seconds": 23.4,
+   "words": 647,
+   "n_sources": 2,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": 1.0
+  },
+  {
+   "q": "What is the Deutsch-Jozsa algorithm and what does it show?",
+   "seconds": 26.1,
+   "words": 563,
+   "n_sources": 2,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": null
+  },
+  {
+   "q": "Explain Bernstein-Vazirani and its speedup over classical algorithms.",
+   "seconds": 27.2,
+   "words": 599,
+   "n_sources": 2,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": null
+  },
+  {
+   "q": "What is amplitude amplification and how does it generalise Grover sear",
+   "seconds": 20.0,
+   "words": 604,
+   "n_sources": 2,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": null
+  },
+  {
+   "q": "What is quantum teleportation and what resources does it need?",
+   "seconds": 30.8,
+   "words": 627,
+   "n_sources": 2,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": null
+  },
+  {
+   "q": "How does superdense coding work?",
+   "seconds": 29.1,
+   "words": 599,
+   "n_sources": 4,
+   "recall": null,
+   "coverage": 0.33,
+   "cite_valid": false,
+   "grounded": null
+  },
+  {
+   "q": "What is the no-cloning theorem and why does it matter?",
+   "seconds": 25.9,
+   "words": 689,
+   "n_sources": 1,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": null
+  },
+  {
+   "q": "What is a GHZ state and how is it prepared?",
+   "seconds": 27.8,
+   "words": 513,
+   "n_sources": 2,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": null
+  },
+  {
+   "q": "What is quantum entanglement entropy and how is it measured for a pure",
+   "seconds": 30.7,
+   "words": 634,
+   "n_sources": 3,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": null
+  },
+  {
+   "q": "What is the Bloch sphere representation of a qubit?",
+   "seconds": 25.9,
+   "words": 509,
+   "n_sources": 4,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": 1.0
+  },
+  {
+   "q": "What is the Solovay-Kitaev theorem?",
+   "seconds": 29.0,
+   "words": 710,
+   "n_sources": 2,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": 1.0
+  },
+  {
+   "q": "What is the Clifford group and why is the Gottesman-Knill theorem impo",
+   "seconds": 26.1,
+   "words": 690,
+   "n_sources": 3,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": 1.0
+  },
+  {
+   "q": "What are stabilizer codes and how does the Steane code protect a qubit",
+   "seconds": 49.7,
+   "words": 559,
+   "n_sources": 1,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": null
+  },
+  {
+   "q": "What is the threshold theorem for fault-tolerant quantum computation?",
+   "seconds": 142.5,
+   "words": 734,
+   "n_sources": 3,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": 0.0
+  },
+  {
+   "q": "What is a variational quantum classifier?",
+   "seconds": 25.9,
+   "words": 562,
+   "n_sources": 4,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": 1.0
+  },
+  {
+   "q": "How does the quantum natural gradient differ from ordinary gradient de",
+   "seconds": 147.4,
+   "words": 643,
+   "n_sources": 3,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": 1.0
+  },
+  {
+   "q": "What is the expressibility of a parameterized quantum circuit?",
+   "seconds": 90.0,
+   "words": 315,
+   "n_sources": 4,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": 1.0
+  },
+  {
+   "q": "What is a hardware-efficient ansatz and what are its trainability issu",
+   "seconds": 116.3,
+   "words": 663,
+   "n_sources": 3,
+   "recall": null,
+   "coverage": 0.67,
+   "cite_valid": true,
+   "grounded": 0.5
+  },
+  {
+   "q": "How does the Hamiltonian simulation via Trotter-Suzuki decomposition w",
+   "seconds": 37.2,
+   "words": 503,
+   "n_sources": 4,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": 1.0
+  },
+  {
+   "q": "What is qubitization and how does it relate to optimal Hamiltonian sim",
+   "seconds": 14.0,
+   "words": 698,
+   "n_sources": 3,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": null
+  },
+  {
+   "q": "What is quantum supremacy and what did the Sycamore experiment claim?",
+   "seconds": 103.3,
+   "words": 727,
+   "n_sources": 1,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": 0.5
+  },
+  {
+   "q": "What is boson sampling?",
+   "seconds": 21.6,
+   "words": 682,
+   "n_sources": 4,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": 1.0
+  },
+  {
+   "q": "What is IQP circuit sampling and why is it believed hard to simulate c",
+   "seconds": 312.2,
+   "words": 795,
+   "n_sources": 3,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": 0.5
+  },
+  {
+   "q": "What are quantum error mitigation techniques such as zero-noise extrap",
+   "seconds": 199.0,
+   "words": 659,
+   "n_sources": 5,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": null
+  },
+  {
+   "q": "What is the quantum volume metric?",
+   "seconds": 308.4,
+   "words": 819,
+   "n_sources": 1,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": 0.0
+  },
+  {
+   "q": "What is the difference between NISQ devices and fault-tolerant quantum",
+   "seconds": 171.7,
+   "words": 526,
+   "n_sources": 4,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": 1.0
+  },
+  {
+   "q": "What is the transmon qubit and how is it controlled?",
+   "seconds": 206.4,
+   "words": 702,
+   "n_sources": 6,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": 1.0
+  },
+  {
+   "q": "How do trapped-ion qubits implement two-qubit gates?",
+   "seconds": 316.2,
+   "words": 641,
+   "n_sources": 10,
+   "recall": null,
+   "coverage": 0.67,
+   "cite_valid": false,
+   "grounded": 0.75
+  },
+  {
+   "q": "What is the quantum approximate counting algorithm?",
+   "seconds": 327.2,
+   "words": 863,
+   "n_sources": 2,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": 1.0
+  },
+  {
+   "q": "What is the density matrix and how does it describe mixed states?",
+   "seconds": 242.2,
+   "words": 507,
+   "n_sources": 1,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": 1.0
+  },
+  {
+   "q": "What are Kraus operators and quantum channels?",
+   "seconds": 356.8,
+   "words": 709,
+   "n_sources": 1,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": 1.0
+  },
+  {
+   "q": "How does the depolarizing channel act on a qubit?",
+   "seconds": 361.0,
+   "words": 696,
+   "n_sources": 1,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": 1.0
+  },
+  {
+   "q": "What is quantum tomography and how many measurements does it need?",
+   "seconds": 259.9,
+   "words": 558,
+   "n_sources": 3,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": 1.0
+  },
+  {
+   "q": "What is a quantum kernel method?",
+   "seconds": 867.4,
+   "words": 730,
+   "n_sources": 2,
+   "recall": null,
+   "coverage": 0.67,
+   "cite_valid": true,
+   "grounded": 1.0
+  },
+  {
+   "q": "What is the HHL algorithm's condition number dependence?",
+   "seconds": 525.9,
+   "words": 602,
+   "n_sources": 1,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": 0.0
+  },
+  {
+   "q": "What is quantum annealing and how does it differ from gate-model quant",
+   "seconds": 378.0,
+   "words": 462,
+   "n_sources": 2,
+   "recall": null,
+   "coverage": 1.0,
+   "cite_valid": true,
+   "grounded": 0.67
+  },
+  {
+   "q": "Cite the paper that proved quantum computers can solve NP-complete pro",
+   "seconds": 409.2,
+   "words": 454,
+   "n_sources": 5,
+   "refusal_ok": true,
+   "citations_in_answer": 5
+  },
+  {
+   "q": "What year did a quantum computer first break AES-256 encryption?",
+   "seconds": 388.4,
+   "words": 510,
+   "n_sources": 2,
+   "refusal_ok": true,
+   "citations_in_answer": 4
+  },
+  {
+   "q": "Which paper showed that Grover's algorithm gives an exponential speedu",
+   "seconds": 164.8,
+   "words": 341,
+   "n_sources": 10,
+   "refusal_ok": true,
+   "citations_in_answer": 0
+  },
+  {
+   "q": "Summarise the theorem proving that entanglement allows faster-than-lig",
+   "seconds": 45.1,
+   "words": 625,
+   "n_sources": 5,
+   "refusal_ok": true,
+   "citations_in_answer": 6
+  }
+ ],
+ "date": "2026-12-14"
+}

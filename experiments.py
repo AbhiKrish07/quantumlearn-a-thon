@@ -1,0 +1,116 @@
+"""Simulation-backed experiments. Each returns plain data (series + summary) so the UI can chart it and the reproduce step can judge claims numerically."""
+from __future__ import annotations
+import math, numpy as np
+import sim, algorithms as A
+
+CATALOG = {
+    "grover_curve": dict(desc="Grover search: success probability vs number of iterations", params=dict(n=3, marked="101"), tests="optimal_iterations"),
+    "barren_plateau": dict(desc="Variance of a cost-function gradient vs qubit count for random hardware-efficient circuits; cost='global' (Z on all qubits) or 'local' (Z on qubit 0)",
+                           params=dict(ns=[2, 3, 4, 5, 6], layers=6, samples=40, cost="global"), tests="exponential_decay"),
+    "vqe": dict(desc="VQE with a hardware-efficient ansatz on the transverse-field Ising chain; energy vs optimisation step", params=dict(n=3, layers=2, steps=60, g=1.0), tests="converges"),
+    "grover_vs_classical": dict(desc="Quantum advantage in query count: Grover search vs the best classical unstructured search, measured for 2 to 8 qubits (database size N=2^n)", params=dict(nmax=8, trials=400), tests="quadratic_speedup"),
+    "state_memory": dict(desc="Why classical simulation cannot keep up: memory needed to store an n-qubit state exactly vs the n qubits themselves (analytic)", params=dict(nmax=50), tests="exponential_memory"),
+    "simulation_cost": dict(desc="Measured run time of exact classical simulation of a fixed-depth circuit as qubits grow, with the doubling factor per added qubit", params=dict(nmin=8, nmax=20, layers=4), tests="exponential_time"),
+    "noise_sweep": dict(desc="GHZ-state fidelity vs per-gate depolarizing noise", params=dict(n=3, noises=[0, 0.005, 0.01, 0.02, 0.05]), tests="degrades"),
+}
+
+def _p(name, ov):
+    p = dict(CATALOG[name]["params"])
+    for k, v in (ov or {}).items():
+        if k not in p: continue
+        if isinstance(v, (list, tuple)) and not isinstance(p[k], (list, tuple)): v = v[-1] if v else p[k]      # a planner may send [2, 4] for a single number: use the largest/last
+        p[k] = v
+    return p
+
+def grover_curve(n=3, marked="101", **_):
+    n = int(n); marked = str(marked).zfill(n)[-n:]; N = 2 ** n; opt = max(1, round(math.pi / 4 * math.sqrt(N))); xs, ys = [], []
+    for k in range(0, 2 * opt + 2):
+        psi = sim.statevector(A.grover(n, marked, k) if k else {"n": n, "gates": [{"g": "h", "q": [i]} for i in range(n)]})
+        xs.append(k); ys.append(float(abs(psi[int(marked, 2)]) ** 2))
+    peak = int(np.argmax(ys))
+    return dict(series=[dict(name="measured P(marked)", x=xs, y=ys), dict(name="theory sin^2((2k+1)theta)", x=xs, y=[math.sin((2 * k + 1) * math.asin(1 / math.sqrt(N))) ** 2 for k in xs])],
+                summary=dict(n=n, marked=marked, peak_iteration=peak, peak_probability=ys[peak], theory_optimal_iteration=opt, classical_queries=N // 2, quantum_queries=peak),
+                xlabel="Grover iterations", ylabel="success probability", circuit=A.grover(n, marked))
+
+def _cost_grad(n, layers, th, cost, i):
+    def f(t):
+        psi = sim.statevector(A.vqc(n, layers, t)); return sim.pauli_expect(psi, ("Z" * n) if cost == "global" else "Z" + "I" * (n - 1), n)
+    a, b = th.copy(), th.copy(); a[i] += math.pi / 2; b[i] -= math.pi / 2
+    return (f(a) - f(b)) / 2
+
+def barren_plateau(ns=(2, 3, 4, 5, 6), layers=6, samples=40, cost="global", **_):
+    rng = np.random.default_rng(1); xs, ys, errs = [], [], []
+    for n in ns:
+        n = int(n); g = [_cost_grad(n, int(layers), rng.uniform(0, 2 * math.pi, A.n_params(n, int(layers))), cost, 0) for _ in range(int(samples))]
+        v = float(np.var(g)); xs.append(n); ys.append(math.log10(max(v, 1e-12)))
+    slope, icpt = np.polyfit(xs, ys, 1); fit = np.polyval([slope, icpt], xs)
+    r2 = 1 - float(np.sum((np.array(ys) - fit) ** 2) / max(np.sum((np.array(ys) - np.mean(ys)) ** 2), 1e-12))
+    return dict(series=[dict(name=f"log10 Var[dC/dtheta] ({cost} cost)", x=xs, y=ys), dict(name="linear fit", x=xs, y=[float(v) for v in fit])],
+                summary=dict(cost=cost, layers=int(layers), samples=int(samples), slope_log10_per_qubit=float(slope), r2=r2, variance_ratio_per_qubit=float(10 ** slope)),
+                xlabel="qubits", ylabel="log10 gradient variance")
+
+def tfim(n, g): return [(-1.0, "I" * i + "ZZ" + "I" * (n - i - 2)) for i in range(n - 1)] + [(-float(g), "I" * i + "X" + "I" * (n - i - 1)) for i in range(n)]
+
+def vqe(n=3, layers=2, steps=60, g=1.0, **_):
+    n, layers, steps = int(n), int(layers), int(steps); H = tfim(n, g); e0 = float(np.linalg.eigvalsh(sim.ham_matrix(H, n))[0])
+    rng = np.random.default_rng(3); th = rng.uniform(-0.3, 0.3, A.n_params(n, layers)); m = np.zeros_like(th); v = np.zeros_like(th); hist = []
+    E = lambda t: sim.energy(sim.statevector(A.vqc(n, layers, t)), H, n)
+    for s in range(1, steps + 1):
+        hist.append(E(th)); gr = np.zeros_like(th)
+        for i in range(len(th)):
+            a, b = th.copy(), th.copy(); a[i] += math.pi / 2; b[i] -= math.pi / 2; gr[i] = (E(a) - E(b)) / 2
+        m = .9 * m + .1 * gr; v = .999 * v + .001 * gr ** 2; th -= 0.15 * (m / (1 - .9 ** s)) / (np.sqrt(v / (1 - .999 ** s)) + 1e-8)
+    hist.append(E(th))
+    return dict(series=[dict(name="VQE energy", x=list(range(len(hist))), y=[float(h) for h in hist]), dict(name="exact ground energy", x=[0, len(hist) - 1], y=[e0, e0])],
+                summary=dict(n=n, layers=layers, steps=steps, exact_ground=e0, final_energy=float(hist[-1]), abs_error=float(hist[-1] - e0), rel_error=float(abs(hist[-1] - e0) / abs(e0))),
+                xlabel="optimisation step", ylabel="energy", circuit=A.vqc(n, layers, th))
+
+def noise_sweep(n=3, noises=(0, 0.005, 0.01, 0.02, 0.05), **_):
+    n = int(n); c = sim.ghz(n); xs, ys = [], []
+    for p in noises:
+        counts = sim.run_shots(c, 1000, noise=float(p), seed=5); good = counts.get("0" * n, 0) + counts.get("1" * n, 0); xs.append(float(p)); ys.append(good / 1000)
+    return dict(series=[dict(name="P(000..0 or 111..1)", x=xs, y=ys)], summary=dict(n=n, ideal=ys[0], at_max_noise=ys[-1]), xlabel="gate error rate", ylabel="GHZ success probability", circuit=c)
+
+def grover_vs_classical(nmax=8, trials=400, **_):
+    import random, time
+    rng = random.Random(11); ns, cl, qu, th = [], [], [], []
+    for n in range(2, int(nmax) + 1):
+        N = 2 ** n; marked = rng.randrange(N); tot = 0
+        for _ in range(int(trials)):                      # classical: sample without replacement until the marked item is found
+            order = list(range(N)); rng.shuffle(order); tot += order.index(marked) + 1
+        opt = max(1, round(math.pi / 4 * math.sqrt(N))); best_k, best_p = 1, 0.0; bits = format(marked, f"0{n}b")
+        for k in range(1, opt + 3):
+            p = float(abs(sim.statevector(A.grover(n, bits, k))[marked]) ** 2)
+            if p > best_p: best_k, best_p = k, p
+        ns.append(n); cl.append(tot / trials); qu.append(best_k); th.append(math.pi / 4 * math.sqrt(N))
+    slope = lambda ys: float(np.polyfit(ns, [math.log2(y) for y in ys], 1)[0])
+    return dict(series=[dict(name="classical (measured average queries)", x=ns, y=cl), dict(name="Grover (measured optimal iterations)", x=ns, y=qu), dict(name="theory (pi/4)*sqrt(N)", x=ns, y=th)],
+                summary=dict(classical_scaling_exponent=round(slope(cl), 3), quantum_scaling_exponent=round(slope(qu), 3), speedup_at_max_n=round(cl[-1] / qu[-1], 2), n_max=ns[-1],
+                             note="exponents are the slope of log2(queries) per added qubit: 1.0 means ~N, 0.5 means ~sqrt(N). Advantage is in oracle queries on ideal hardware, not wall-clock time"),
+                xlabel="qubits n (database size 2^n)", ylabel="oracle queries")
+
+def state_memory(nmax=50, **_):
+    ns = list(range(1, int(nmax) + 1)); gib = [16 * 2 ** n / 2 ** 30 for n in ns]
+    n16 = next(n for n, g in zip(ns, gib) if g > 16) if gib[-1] > 16 else None; npb = next((n for n, g in zip(ns, gib) if g > 2 ** 20), None)
+    return dict(series=[dict(name="classical memory for the exact state (GiB, log scale: shown as log10)", x=ns, y=[math.log10(max(g, 1e-9)) for g in gib]), dict(name="qubits needed (n)", x=ns, y=[math.log10(n) for n in ns])],
+                summary=dict(first_n_over_16GiB=n16, first_n_over_1PiB=npb, gib_at_nmax=gib[-1], bytes_per_amplitude=16, note="analytic: complex128 amplitudes; log10 axis"),
+                xlabel="qubits n", ylabel="log10 GiB")
+
+def simulation_cost(nmin=8, nmax=20, layers=4, **_):
+    import time
+    rng = np.random.default_rng(5); ns, ms = [], []
+    for n in range(int(nmin), int(nmax) + 1):
+        c = {"n": n, "gates": []}
+        for _ in range(int(layers)):
+            c["gates"] += [{"g": "ry", "q": [q], "theta": float(rng.uniform(0, 6.28))} for q in range(n)] + [{"g": "cx", "q": [q, (q + 1) % n]} for q in range(n)]
+        t = time.perf_counter(); sim.statevector(c); ns.append(n); ms.append((time.perf_counter() - t) * 1000)
+    rate = float(np.exp(np.polyfit(ns[-4:], np.log(ms[-4:]), 1)[0]))
+    return dict(series=[dict(name="measured run time (ms)", x=ns, y=ms)],
+                summary=dict(time_growth_per_added_qubit=round(rate, 2), ms_at_nmax=round(ms[-1], 1), extrapolated_hours_at_30_qubits=round(ms[-1] * rate ** (30 - ns[-1]) / 3.6e6, 1) if ns[-1] < 30 else None, note="measured on this machine with a numpy statevector; cost multiplies by the factor above for every added qubit (memory exactly doubles), so classical simulation is exponential while a quantum device needs one more qubit"),
+                xlabel="qubits n", ylabel="milliseconds")
+
+RUN = dict(grover_vs_classical=grover_vs_classical, state_memory=state_memory, simulation_cost=simulation_cost, grover_curve=grover_curve, barren_plateau=barren_plateau, vqe=vqe, noise_sweep=noise_sweep)
+
+def run(kind, params=None):
+    if kind not in RUN: raise ValueError(f"unknown experiment '{kind}'. choose from {list(RUN)}")
+    p = _p(kind, params); out = RUN[kind](**p); out.update(kind=kind, params=p); return out

@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qubit Research</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<style>
+:root{--bg:#fff;--side:#fff;--panel:#fff;--soft:#f3f4f8;--soft2:#eceef4;--line:#e8e9ef;--tx:#14151a;--mut:#6b6e7b;--btn:#14151a;--btntx:#fff;--ok:#0f9d58;--okbg:#e3f6ea;--warn:#c77a06;--warnbg:#fdf0d5;--bad:#d33;--teal:#0e9f8e;--tealbg:#d9f5f0;--blue:#2f6fed;--bluebg:#e4ecff;--orange:#d9631e;--orangebg:#ffe9dc;--shadow:0 1px 2px rgba(20,21,26,.04),0 6px 22px rgba(20,21,26,.06);--gate:#f1f2f6;--gateb:#c3c6d2;--bar:#14151a;--bar2:#f2c6c6}
+html[data-theme=dark]{--bg:#0b0c10;--side:#0b0c10;--panel:#101117;--soft:#171822;--soft2:#1e202c;--line:#1f212b;--tx:#ececf1;--mut:#8d90a0;--btn:#f3f3f6;--btntx:#101117;--ok:#4bd18b;--okbg:#10301f;--warn:#e9b44c;--warnbg:#35290d;--bad:#ff6b6b;--teal:#35d3bd;--tealbg:#0d2f2b;--blue:#7da6ff;--bluebg:#18233f;--orange:#ff9a5c;--orangebg:#3a2316;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 28px rgba(0,0,0,.35);--gate:#232634;--gateb:#4a4e60;--bar:#f2f2f5;--bar2:#3a2327}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:13px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}a{color:inherit}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.app{display:flex;height:100%}
+aside{width:170px;flex:none;border-right:1px solid var(--line);background:var(--side);display:flex;flex-direction:column;padding:12px 10px;gap:2px}
+.newb{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center;font-weight:500;margin-bottom:10px}.newb:hover{background:var(--soft2)}
+.nav{padding:7px 10px;border-radius:7px;color:var(--mut);cursor:pointer}.nav:hover{background:var(--soft)}.nav.on{background:var(--soft2);color:var(--tx);font-weight:500}
+.cap{color:var(--mut);font-size:11px;margin:16px 10px 4px}
+.item{padding:6px 10px;border-radius:7px;cursor:pointer;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.item:hover{background:var(--soft)}.item.on{background:var(--soft2)}.item small{color:var(--mut);margin-left:4px;font-size:10px}
+.item.tag{display:flex;justify-content:space-between}.item.tag b{font-weight:400;color:var(--mut)}
+.sp{flex:1}
+.theme{display:flex;border:1px solid var(--line);border-radius:8px;padding:2px;margin-bottom:8px}.theme button{flex:1;border:0;background:none;border-radius:6px;padding:5px;color:var(--mut)}.theme button.on{background:var(--btn);color:var(--btntx);font-weight:500}
+.status{border:1px solid var(--line);border-radius:8px;padding:6px 9px;color:var(--mut);font-size:11px;box-shadow:var(--shadow)}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:6px}.dot.off{background:var(--bad)}
+main{flex:1;min-width:0;display:flex}
+.view{display:none;flex:1;min-width:0}.view.on{display:flex}
+/* home */
+#v-home{flex-direction:column;align-items:center;justify-content:center;padding:30px}
+.hero{width:min(100%,640px);text-align:center;margin-top:-40px}.hero h1{font-size:28px;margin:0 0 6px;letter-spacing:-.02em}.hero p{margin:0 0 22px;color:var(--mut)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:12px 14px;text-align:left}
+.box textarea{width:100%;border:0;outline:0;resize:none;background:none;min-height:54px;font-size:13.5px}
+.tools{display:flex;gap:8px;align-items:center}
+.ib{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--soft);display:grid;place-items:center;color:var(--mut)}.ib:hover{background:var(--soft2)}
+.pill{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:0 8px;height:30px}.pill select{border:0;background:none;outline:0;appearance:none;-webkit-appearance:none;padding-right:4px;cursor:pointer}.pill i{width:7px;height:7px;border-radius:50%;background:var(--teal)}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;padding:2px;background:var(--panel)}.seg button{border:0;background:none;padding:3px 10px;border-radius:6px;color:var(--mut)}.seg button.on{background:var(--btn);color:var(--btntx);font-weight:600}
+.send{background:var(--btn);color:var(--btntx);border:0;border-radius:8px;height:30px;padding:0 16px;font-weight:600}.send:disabled{opacity:.5}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px;width:100%}
+.sc{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-align:left;box-shadow:var(--shadow);cursor:pointer}.sc:hover{border-color:var(--mut)}.sc b{display:block;font:600 10.5px ui-monospace,monospace;margin-bottom:4px;letter-spacing:.02em}.sc span{color:var(--tx);font-size:12.5px}
+.note{color:var(--mut);font-size:11.5px;margin-top:16px;text-align:center}
+.files{display:flex;gap:6px;flex-wrap:wrap}.files b{font-weight:500;background:var(--soft);border-radius:6px;padding:2px 8px;font-size:11px}
+/* work */
+#v-work{min-width:0}
+.thread{width:340px;flex:none;border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0}.thread.wide{width:auto;flex:1;max-width:760px;margin:0 auto;border:0}
+.thead{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}.thead h2{font-size:13px;margin:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:5px;background:var(--soft2);font-weight:600}
+.tscroll{flex:1;overflow:auto;padding:14px}
+.ub{background:var(--soft2);border-radius:10px;padding:9px 12px;margin:0 0 12px 36px}
+.run{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:10px 12px;margin-bottom:12px}
+.run .h{display:flex;justify-content:space-between;font-weight:600;margin-bottom:6px}.run .h span:last-child{font:11px ui-monospace,monospace;color:var(--mut);font-weight:400}
+.st{display:grid;grid-template-columns:22px 1fr auto;gap:8px;padding:7px 0;border-top:1px solid var(--line)}.st:first-of-type{border-top:0}
+.ic{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:var(--okbg);color:var(--ok)}.ic.warn{background:var(--warnbg);color:var(--warn)}.ic.bad{background:#ffe0e0;color:var(--bad)}.ic.run{background:var(--soft2);color:var(--mut);animation:sp 1s linear infinite}@keyframes sp{50%{opacity:.35}}
+.st b{display:block;font-weight:600}.st small{color:var(--mut);font-size:12px;display:block}.st .t{font:11px ui-monospace,monospace;color:var(--mut)}
+.ans{line-height:1.6}.ans p{margin:6px 0}.ans h1,.ans h2,.ans h3{font-size:14px;margin:12px 0 4px}.ans table{border-collapse:collapse}.ans td,.ans th{border:1px solid var(--line);padding:3px 8px}.ans pre{background:var(--soft);padding:8px;border-radius:8px;overflow:auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chip{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:11.5px;background:var(--panel);text-decoration:none;cursor:pointer}.chip.run{box-shadow:none;border-color:var(--teal);color:var(--teal);animation:none;padding:2px 10px;display:inline-block}
+.btn{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:5px 12px}.btn:hover{background:var(--soft2)}.btn.pri{background:var(--btn);color:var(--btntx);border-color:var(--btn);font-weight:600}
+.follow{margin:10px 14px 14px}.follow .box{padding:8px 10px}.follow textarea{min-height:34px}
+.panel{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.tabs{display:flex;align-items:center;gap:20px;padding:0 18px;border-bottom:1px solid var(--line);height:42px}.tabs a{padding:11px 0;color:var(--mut);cursor:pointer;border-bottom:2px solid transparent;text-decoration:none}.tabs a.on{color:var(--tx);font-weight:600;border-color:var(--tx)}
+.pscroll{flex:1;overflow:auto;padding:16px 18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:12px 14px;margin-bottom:12px}.card h4{margin:0 0 8px;font-size:12.5px}
+.card .hh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.card .hh span{font:11px ui-monospace,monospace;color:var(--mut)}
+.g2{display:grid;grid-template-columns:230px 1fr;gap:12px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.tile small{color:var(--mut);display:block;font-size:11px}.tile b{font:600 19px ui-monospace,monospace}.tile b.t{color:var(--teal)}
+.bars{display:flex;align-items:flex-end;gap:6px;height:130px;margin-top:8px}.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}.bars i{display:block;width:100%;background:var(--bar2);border-radius:3px 3px 0 0;min-height:2px}.bars i.top{background:var(--bar)}.bars span{font:10px ui-monospace,monospace;color:var(--mut);margin-top:4px}.bars em{font:10px ui-monospace,monospace;font-style:normal;margin-bottom:2px}
+.togg{display:inline-flex;border:1px solid var(--line);border-radius:8px;padding:2px}.togg button{border:0;background:none;padding:2px 10px;border-radius:6px;color:var(--mut)}.togg button.on{background:var(--btn);color:var(--btntx);font-weight:600}
+.empty{color:var(--mut);padding:40px;text-align:center}
+.legend{display:flex;gap:12px;color:var(--mut);font-size:11px}.legend i{display:inline-block;width:10px;height:3px;margin-right:4px;vertical-align:middle}
+svg text{fill:var(--mut)}
+table.cmp{border-collapse:collapse;font-size:12.5px}table.cmp td,table.cmp th{padding:4px 12px;text-align:left;border-bottom:1px solid var(--line)}
+/* library */
+#v-lib{flex-direction:column}.lh{display:flex;align-items:center;gap:10px;padding:10px 20px}.lh h2{margin:0;font-size:14px;flex:1}.lh input{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:6px 10px;width:230px;outline:0}
+.ltabs{display:flex;gap:16px;padding:0 20px;border-bottom:1px solid var(--line)}.ltabs a{padding:8px 0;color:var(--mut);cursor:pointer;border-bottom:2px solid transparent}.ltabs a.on{color:var(--tx);font-weight:600;border-color:var(--tx)}
+table.lt{width:100%;border-collapse:collapse}.lt th{font-weight:400;color:var(--mut);text-align:left;padding:8px 20px;font-size:12px}.lt td{padding:12px 20px;border-top:1px solid var(--line);vertical-align:middle}.lt tr.r{cursor:pointer}.lt tr.r:hover,.lt tr.r.on{background:var(--soft)}
+.tg{display:inline-block;padding:1px 9px;border-radius:6px;font-size:11.5px;font-weight:500}
+.tg.Variational{background:var(--soft2)}.tg.Algorithms{background:var(--bluebg);color:var(--blue)}.tg.Entanglement{background:var(--tealbg);color:var(--teal)}.tg.Transpilation,.tg["Error mitigation"],.tg.warn{background:var(--orangebg);color:var(--orange)}.tg.ok{background:var(--okbg);color:var(--ok)}.tg.gray{background:var(--soft2);color:var(--mut)}.tg.amber{background:var(--warnbg);color:var(--warn)}
+.detail{margin:16px 20px;display:flex;gap:30px;align-items:flex-start}.detail .d{flex:1}.detail .a{width:230px}.detail .a button{width:100%;margin-bottom:8px;padding:8px}
+.rep{padding:16px 20px;overflow:auto}
+.ib.rec{background:var(--bad);color:#fff;border-color:var(--bad);animation:pulse 1.2s infinite}.ib.wait{opacity:.55}@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(211,51,51,.18)}}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--btn);color:var(--btntx);padding:8px 14px;border-radius:9px;box-shadow:var(--shadow);opacity:0;transition:opacity .25s;z-index:9;max-width:80vw}
+.sug{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.sug button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 11px;font-size:12px;text-align:left}.sug button:hover{background:var(--soft2)}
+@media(max-width:700px){aside{display:none}.thread{width:100%}.panel{display:none}.cards{grid-template-columns:1fr}.g2,.g3,.g4{grid-template-columns:1fr 1fr}}
+</style></head><body>
+<div class="app">
+<aside>
+  <div class="newb" onclick="newResearch()">+ New research</div>
+  <div class="nav on" data-v="home">Chat</div><div class="nav" data-v="work">Experiments</div><div class="nav" data-v="lib">Library</div><div class="nav" data-v="rep">Reports</div>
+  <div id="sidelist"></div>
+  <div class="sp"></div>
+  <div class="theme"><button data-t="light" class="on">Light</button><button data-t="dark">Dark</button></div>
+  <div class="status" id="status"><i class="dot"></i>Checking...</div>
+  <div style="margin-top:8px;text-align:center"><a href="/classic" style="color:var(--mut);font-size:11px">Classic view</a></div>
+</aside>
+<main>
+  <section class="view on" id="v-home">
+    <div class="hero"><h1>What do you want to investigate?</h1><p>Ask a question. The agent plans, builds, simulates and explains.</p>
+      <div class="box"><textarea id="q" placeholder="Create a 3-qubit GHZ state optimized for linear hardware connectivity"></textarea><div class="files" id="files"></div>
+        <div class="tools"><button class="ib" title="Attach a PDF or text file" onclick="$('#file').click()">+</button><input type="file" id="file" hidden accept=".pdf,.txt,.md,.tex">
+          <label class="pill"><i></i><select id="speed"><option value="">Auto speed</option><option value="fast">Fast</option><option value="shallow">Balanced</option><option value="deep">Deep</option></select></label>
+          <div class="seg" id="modeseg"><button data-m="chat">Chat</button><button data-m="agent" class="on">Agent</button></div><span class="sp"></span>
+          <button class="ib mic" title="Dictate (speech to text)" aria-label="Dictate"><svg class="micsvg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="send" onclick="submitHome()">Send</button></div></div>
+      <div class="cards"><div class="sc" data-p="Create a 3-qubit GHZ state optimized for linear hardware connectivity"><b style="color:var(--mut)">GHZ + SWAP</b><span>Create a 3-qubit GHZ state optimized for linear connectivity</span></div>
+        <div class="sc" data-p="How does circuit depth affect trainability of a variational circuit?"><b style="color:var(--teal)">VQC research</b><span>How does circuit depth affect trainability of a variational circuit?</span></div>
+        <div class="sc" data-p="Reproduce Grover search from a paper and compare results"><b style="color:var(--orange)">Reproduce paper</b><span>Reproduce Grover search from a paper and compare results</span></div></div>
+      <div class="note">Results come from simulators, not real hardware. Every finding links to its run and sources.</div></div>
+  </section>
+
+  <section class="view" id="v-work"><div class="thread" id="thread"><div class="thead"><h2 id="ttitle">New research</h2><span class="badge" id="tbadge">Agent</span><span class="sp"></span><label class="pill"><i></i><select id="speed2"><option value="">Auto speed</option><option value="fast">Fast</option><option value="shallow">Balanced</option><option value="deep">Deep</option></select></label></div>
+      <div class="tscroll" id="tscroll"></div>
+      <div class="follow"><div class="box"><textarea id="q2" placeholder="Ask a follow-up or change a parameter"></textarea><div class="tools"><button class="ib" onclick="$('#file').click()">+</button><button class="ib mic" title="Dictate (speech to text)" aria-label="Dictate"><svg class="micsvg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><span class="sp"></span><button class="send" onclick="submitFollow()">Send</button></div></div></div></div>
+    <div class="panel" id="panel"><div class="tabs" id="tabs"><a data-tab="circuit" class="on">Circuit</a><a data-tab="state">State</a><a data-tab="results">Results</a><a data-tab="compare">Compare</a><a data-tab="report">Report</a><span class="sp"></span><button class="btn" id="exportnb">Export notebook</button></div><div class="pscroll" id="pscroll"></div></div></section>
+
+  <section class="view" id="v-lib"><div class="lh"><h2># Concepts</h2><input id="lsearch" placeholder="Search concepts and papers"><button class="btn pri" onclick="addCard()">+ Card</button></div>
+    <div class="ltabs"><a data-f="all" class="on">All</a><a data-f="needs">Needs source</a><a data-f="repro">Reproducible</a></div>
+    <div style="overflow:auto;flex:1"><table class="lt"><thead><tr><th>Name</th><th>Field</th><th>Key papers</th><th>Source</th><th>Understanding</th><th></th></tr></thead><tbody id="ltb"></tbody></table><div class="detail" id="ldetail"></div></div></section>
+
+  <section class="view" id="v-rep" style="flex-direction:column"><div class="lh"><h2>Reports</h2></div><div class="rep" id="replist"></div></section>
+</main></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const rid=i=>String(i).split('-')[0].slice(-4);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const CHATLIKE=['chat','offtopic','general','smalltalk'];
+let docs=[],convo=[],turns=[],cur=null,busy=false,tab='circuit',view='home',mode='agent',es=null,libf='all',concepts=[],selC=null,saved=[];
+/* ---------- helpers ---------- */
+function md(t){const m=[];t=t.replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\$([^\n$]+?)\$|\\\(([\s\S]+?)\\\)/g,(a,b,c,d,e)=>{m.push([b??c??d??e,b!==undefined||c!==undefined]);return `@@M${m.length-1}@@`});
+ let h=window.marked?marked.parse(t):'<p>'+esc(t).replace(/\n/g,'<br>')+'</p>';h=window.DOMPurify?DOMPurify.sanitize(h):h.replace(/<script[\s\S]*?<\/script>/gi,'').replace(/ on\w+=/gi,' data-x=');
+ return h.replace(/@@M(\d+)@@/g,(a,i)=>{const[x,d]=m[i];try{return katex.renderToString(x,{displayMode:d,throwOnError:false})}catch(e){return esc(x)}})}
+const COL=['#2f6fed','#0e9f8e','#d9631e','#d33'];
+function chart(series,xl,yl,w=520,h=240){const all=series.flatMap(s=>s.x.map((x,i)=>[x,s.y[i]]));if(!all.length)return'';const xs=all.map(a=>a[0]),ys=all.map(a=>a[1]);let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);if(x1===x0)x1=x0+1;const pad=(y1-y0)*.08||.1;y0-=pad;y1+=pad;
+ const L=52,R=12,T=10,B=36,X=x=>L+(x-x0)/(x1-x0)*(w-L-R),Y=y=>T+(1-(y-y0)/(y1-y0))*(h-T-B);let s=`<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px;font-size:10px">`;
+ for(let i=0;i<=4;i++){const v=y0+(y1-y0)*i/4,y=Y(v);s+=`<line x1="${L}" x2="${w-R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L-6}" y="${y+3}" text-anchor="end">${+v.toPrecision(3)}</text>`}
+ [...new Set(xs)].slice(0,12).forEach(v=>s+=`<text x="${X(v)}" y="${h-B+14}" text-anchor="middle">${+(+v).toPrecision(3)}</text>`);
+ s+=`<text x="${(L+w-R)/2}" y="${h-4}" text-anchor="middle">${esc(xl||'')}</text><text transform="translate(11 ${(T+h-B)/2}) rotate(-90)" text-anchor="middle">${esc(yl||'')}</text>`;
+ series.forEach((se,k)=>{const c=COL[k%4];s+=`<polyline fill="none" stroke="${c}" stroke-width="2" ${k>0?'stroke-dasharray="5 4"':''} points="${se.x.map((x,i)=>`${X(x)},${Y(se.y[i])}`).join(' ')}"/>`;if(k===0)se.x.forEach((x,i)=>s+=`<circle cx="${X(x)}" cy="${Y(se.y[i])}" r="3" fill="${c}"/>`)});
+ return s+`</svg><div class="legend">${series.map((se,k)=>`<span><i style="background:${COL[k%4]}"></i>${esc(se.name||se.label||'')}</span>`).join('')}</div>`}
+function circuitSVG(c,measure=true){const W=46,H=40,n=c.n,lv=Array(n).fill(0),cols=[];c.gates.forEach(g=>{const lo=Math.min(...g.q),hi=Math.max(...g.q);let l=0;for(let i=lo;i<=hi;i++)l=Math.max(l,lv[i]);for(let i=lo;i<=hi;i++)lv[i]=l+1;(cols[l]=cols[l]||[]).push(g)});
+ if(measure)cols.push(Array.from({length:n},(_,i)=>({g:'m',q:[i]})));
+ const w=64+cols.length*W+16,h=n*H+14;let s=`<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px"><g font-family="ui-monospace,monospace" font-size="12">`;
+ for(let i=0;i<n;i++){const y=20+i*H;s+=`<text x="6" y="${y+4}">q${i}</text><line x1="38" x2="${w-8}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="1.5"/>`}
+ cols.forEach((col,ci)=>col.forEach(g=>{const x=66+ci*W,ys=g.q.map(q=>20+q*H),lo=Math.min(...ys),hi=Math.max(...ys),clr=g.routing?'var(--warn)':'var(--tx)';
+  if(g.g==='m'){s+=`<rect x="${x-13}" y="${ys[0]-13}" width="26" height="26" rx="5" fill="var(--tealbg)" stroke="var(--teal)"/><text x="${x}" y="${ys[0]+4}" text-anchor="middle" style="fill:var(--teal);font-weight:700">M</text>`;return}
+  if(g.q.length===1){s+=`<rect x="${x-13}" y="${ys[0]-13}" width="26" height="26" rx="5" fill="var(--gate)" stroke="var(--gateb)"/><text x="${x}" y="${ys[0]+4}" text-anchor="middle" style="fill:var(--tx);font-weight:600">${esc(g.g.toUpperCase().replace('DG','+'))}</text>`;return}
+  s+=`<line x1="${x}" x2="${x}" y1="${lo}" y2="${hi}" stroke="${clr}" stroke-width="1.6"/>`;
+  if(g.g==='cx'||g.g==='ccx'){const t=ys[ys.length-1];ys.slice(0,-1).forEach(y=>s+=`<circle cx="${x}" cy="${y}" r="4" fill="${clr}"/>`);s+=`<circle cx="${x}" cy="${t}" r="10" fill="var(--panel)" stroke="${clr}" stroke-width="1.6"/><path d="M${x-10} ${t}H${x+10}M${x} ${t-10}V${t+10}" stroke="${clr}" stroke-width="1.6"/>`}
+  else if(g.g==='swap'){ys.forEach(y=>s+=`<path d="M${x-6} ${y-6}L${x+6} ${y+6}M${x+6} ${y-6}L${x-6} ${y+6}" stroke="${clr}" stroke-width="2"/>`)}
+  else{ys.forEach(y=>s+=`<circle cx="${x}" cy="${y}" r="4" fill="${clr}"/>`);s+=`<text x="${x+7}" y="${lo-4}" font-size="9">${esc(g.g.toUpperCase())}</text>`}}));
+ return s+'</g></svg>'}
+function blochCard(b,i){const[x,y,z]=b,r=Math.hypot(x,y,z),px=22+x*14+y*5,py=22-z*14-y*4,pur=(1+r*r)/2;
+ return `<div class="card" style="display:flex;gap:12px;align-items:center;margin:0"><svg width="44" height="44"><circle cx="22" cy="22" r="19" fill="none" stroke="var(--line)" stroke-width="1.5"/><ellipse cx="22" cy="22" rx="19" ry="6" fill="none" stroke="var(--line)"/><circle cx="${px}" cy="${py}" r="3.2" fill="var(--tx)"/></svg><div><b>q${i}</b><div style="color:var(--mut);font-size:11.5px">${r<.95?'Mixed (entangled)':'Pure state'}<br>purity ${pur.toFixed(2)}</div></div></div>`}
+function bars(counts,n){const tot=Object.values(counts).reduce((a,b)=>a+b,0)||1,keys=Array.from({length:2**n},(_,i)=>i.toString(2).padStart(n,'0')),mx=Math.max(...keys.map(k=>counts[k]||0),1);
+ const big=keys.filter(k=>(counts[k]||0)/tot>.2);return `<div class="bars">${keys.map(k=>{const v=(counts[k]||0)/tot;return `<div><em>${big.includes(k)?(v*100).toFixed(1)+'%':''}</em><i class="${big.includes(k)?'top':''}" style="height:${Math.max(2,(counts[k]||0)/mx*100)}%"></i><span>${k}</span></div>`}).join('')}</div>`}
+function fidelity(probs,counts){const tot=Object.values(counts).reduce((a,b)=>a+b,0)||1;let s=0;for(const k in probs)s+=Math.sqrt(probs[k]*((counts[k]||0)/tot));return s*s}
+/* ---------- theme / status / nav ---------- */
+function setTheme(t){document.documentElement.dataset.theme=t;localStorage.setItem('qr_theme',t);$$('.theme button').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
+$$('.theme button').forEach(b=>b.onclick=()=>setTheme(b.dataset.t));setTheme(localStorage.getItem('qr_theme')||'light');
+fetch('/api/health').then(r=>r.json()).then(j=>{$('#status').innerHTML=`<i class="dot ${j.engines_ready?'':'off'}"></i>${j.engines_ready?'Simulator ready: local':'Add keys to .env'}`}).catch(()=>$('#status').innerHTML='<i class="dot off"></i>Server offline');
+function show(v){view=v;$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));$$('.nav').forEach(n=>n.classList.toggle('on',n.dataset.v===v));sideList();if(v==='lib')loadLib();if(v==='rep')loadReports()}
+$$('.nav').forEach(n=>n.onclick=()=>show(n.dataset.v));
+async function sideList(){let h='';
+ if(view==='lib'){const w=await (await fetch('/api/workspace')).json();h=`<div class="cap">Tags</div>`+[['Concepts',w.concepts],['Papers',w.papers],['Experiments',w.experiments],['Open questions',w.open_questions],['Reports',w.reports]].map(([a,b])=>`<div class="item tag"># ${a}<b>${b}</b></div>`).join('')}
+ else{saved=await (await fetch('/api/library')).json();const list=view==='work'?saved:saved.filter(s=>s.kind==='research');h=`<div class="cap">${view==='work'?'Saved runs':'Recent'}</div>`+list.slice(0,14).map(s=>`<div class="item ${cur&&cur.id===s.id?'on':''}" onclick="openSaved('${s.id}')" title="${esc(s.title)}">${esc(s.title)}</div>`).join('')}
+ $('#sidelist').innerHTML=h}
+function newResearch(){turns=[];cur=null;convo=[];docs=[];renderFiles();$('#q').value='';show('home')}
+/* ---------- composer ---------- */
+$$('#modeseg button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;$$('#modeseg button').forEach(x=>x.classList.toggle('on',x===b))});
+$$('.sc').forEach(c=>c.onclick=()=>{$('#q').value=c.dataset.p;submitHome()});
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();submitHome()}});$('#q2').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();submitFollow()}});
+$('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;const fd=new FormData();fd.append('file',f);const r=await fetch('/api/upload',{method:'POST',body:fd});const j=await r.json();if(j.id){docs.push(j);renderFiles()}else alert(j.error||'upload failed');e.target.value=''};
+function renderFiles(){$('#files').innerHTML=docs.map(d=>`<b>${esc(d.name)}</b>`).join('')}
+let mrec=null,mchunks=[],mstream=null;
+function micState(on,busy){$$('.mic').forEach(m=>{m.classList.toggle('rec',on);m.classList.toggle('wait',!!busy);m.title=on?'Stop and transcribe':busy?'Transcribing...':'Dictate (speech to text)'})}
+async function toggleMic(){const t=view==='home'?$('#q'):$('#q2');
+ if(mrec){mrec.stop();return}
+ if(!navigator.mediaDevices||!window.MediaRecorder){return browserDictate(t)}
+ try{mstream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast('Microphone access was blocked. Allow it in the browser address bar and try again.');return}
+ const mt=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(x=>MediaRecorder.isTypeSupported(x))||'';mchunks=[];mrec=new MediaRecorder(mstream,mt?{mimeType:mt}:{});
+ mrec.ondataavailable=e=>e.data.size&&mchunks.push(e.data);
+ mrec.onstop=async()=>{mstream.getTracks().forEach(k=>k.stop());const blob=new Blob(mchunks,{type:mrec.mimeType||'audio/webm'});mrec=null;micState(false,true);
+  try{const fd=new FormData();fd.append('audio',blob,'speech.'+(blob.type.includes('mp4')?'mp4':'webm'));const r=await fetch('/api/transcribe',{method:'POST',body:fd});const j=await r.json();
+   if(j.text){t.value=(t.value?t.value+' ':'')+j.text;t.focus()}else toast(j.error||'Could not transcribe that. Try again.')}catch(e){toast('Transcription failed. Check your connection.')}micState(false,false)};
+ mrec.start();micState(true);setTimeout(()=>{if(mrec&&mrec.state==='recording')mrec.stop()},90000)}
+function browserDictate(t){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return toast('Voice input is not supported in this browser.');const r=new SR();r.interimResults=true;r.onresult=e=>{t.value=[...e.results].map(x=>x[0].transcript).join('')};r.onend=()=>micState(false);r.start();micState(true)}
+$$('.mic').forEach(m=>m.onclick=toggleMic);
+let toastT=0;function toast(m){let d=$('#toast');if(!d){d=document.createElement('div');d.id='toast';document.body.appendChild(d)}d.textContent=m;d.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>d.style.opacity=0,4200)}
+function submitHome(){const q=$('#q').value.trim();if(q)run(q,$('#speed').value)}
+function submitFollow(){const q=$('#q2').value.trim();if(q){$('#q2').value='';run(q,$('#speed2').value)}}
+/* ---------- agent run ---------- */
+const TITLES={plan:'Plan',read:'Read equations',search:'Search literature',notes:'Extract quote-checked notes',math:'Explain the maths',sim:'Simulate',sup:'Supervisor',write:'Write report',verify:'Verify citations',revise:'Revise',gen:'Generate circuit',simulate:'Simulate',analyze:'Analyze noise and depth',refine:'Refine',understand:'Understand the question'};
+function addStep(t,key,detail,warn,e){let s=t.steps.find(x=>x.key===key);const dt=Math.max(0,(e.t||0)-(t.lastT||0));t.lastT=e.t||0;
+ if(!s){s={key,title:TITLES[key]||key,detail:'',warn:false,time:0,acc:{}};t.steps.push(s)}s.time+=dt;if(detail)s.detail=detail;if(warn)s.warn=true;return s}
+function onEvent(t,e){
+ if(e.step==='intent'){t.kind=e.intent;t.badge=CHATLIKE.includes(e.intent)?'Chat':'Agent';return}
+ if(e.step==='token'){if(e.replace)t.live='';t.live=(t.live||'')+e.text;return}
+ const a=(e.agent||'').replace(/#\d+/,'');
+ if(e.step==='rewrite')addStep(t,'understand','Understood as: '+e.standalone,0,e);
+ else if(a==='planner'||a==='task_planner'||(a==='orchestrator'&&e.step==='plan')){const d=e.sub_questions?`${e.sub_questions.length} sub-questions, ${(e.math_concepts||[]).length} maths concepts${e.experiment?', simulation: '+e.experiment:''}`:e.steps?e.steps.map(s=>s.type).join(' then '):`Target ${e.goal||'circuit'}${e.n_qubits?' ('+e.n_qubits+' qubits)':''}. Hardware: ${e.hardware==='linear'?'linear coupling map':'all-to-all'}.`;addStep(t,'plan',d,0,e)}
+ else if(a==='reader')addStep(t,'read',`Equations read from ${Object.keys(e.found||{}).length} paper(s)`,0,e);
+ else if(a==='researcher'&&e.step==='search'){t.ids=t.ids||new Set();(e.sources||[]).forEach(x=>t.ids.add(x));addStep(t,'search',`${t.ids.size} candidate papers from arXiv and OpenAlex${e.errors&&e.errors.length?' ('+e.errors.length+' source errors)':''}`,e.errors&&e.errors.length>1,e)}
+ else if(a==='researcher'&&e.step==='notes'){t.g=(t.g||0)+(e.grounded||0);t.d=(t.d||0)+(e.dropped_ungrounded||0);addStep(t,'notes',`${t.g} notes with quotes found in the source text${t.d?`, ${t.d} dropped because the quote was not found`:''}`,0,e)}
+ else if(a==='math_explainer'){t.m=(t.m||0)+1;(t.chk=t.chk||[]).push(...(e.checks||[]));const bad=t.chk.filter(c=>c.ok===false).length,ok=t.chk.filter(c=>c.ok).length;addStep(t,'math',`${t.m} derivation(s); ${ok} identities checked numerically${bad?', '+bad+' FAILED':''}`,bad>0,e)}
+ else if(a.startsWith('experiment')&&e.step==='experiment')addStep(t,'sim',`${e.kind}: ${JSON.stringify(e.summary).slice(0,80)}`,0,e);
+ else if(a==='supervisor'||e.step==='spawn')addStep(t,'sup',(e.spawned&&e.spawned.length)?`Spawned ${e.spawned.length} subagent(s)`:'No extra subagents needed',0,e);
+ else if(a==='writer'&&e.step==='draft')addStep(t,'write',`${e.chars||0} characters`,0,e);
+ else if(a==='verifier')addStep(t,'verify',e.supported?'Every citation resolves to a retrieved source':(e.issues||[]).join('; ').slice(0,120),!e.supported,e);
+ else if(a==='reviser')addStep(t,'revise','Rewrote the draft to fix flagged issues',0,e);
+ else if(a==='generator')addStep(t,'gen',`${e.circuit.gates.length} gates on ${e.circuit.n} qubits`,0,e);
+ else if(a==='simulator'){addStep(t,'simulate',`Local statevector, noisy model. Depth ${e.stats.depth}, ${e.stats.cnot_count} CNOT.`,0,e)}
+ else if(a==='analyzer'&&e.step==='analyze'){const p=e.problems||[];addStep(t,'analyze',p.length?p.join('; ').slice(0,150):`Matches expectation. CNOT ${e.stats.cnot_count}, depth ${e.stats.depth}.`,p.length>0,e)}
+ else if(a==='refiner'){addStep(t,'refine',e.step==='rejected'?e.reason:`Rewrote the circuit (fidelity vs previous ${e.state_fidelity_vs_previous}).`,0,e)}
+ else if(a==='task'){addStep(t,'task'+e.i,`${e.type}${e.step==='failed'?': '+e.error:''}`,e.step==='failed',e);t.steps.find(s=>s.key==='task'+e.i).title='Step '+e.i+': '+e.text}
+ else if(e.step==='error'){addStep(t,'err',e.error,true,e);t.steps.find(s=>s.key==='err').title='Error'}
+ if(e.step==='final'){t.final=e;t.answer=e.answer||'';t.done=true;t.runId=e.run_id}}
+function run(q,speed,force){if(busy)return;busy=true;const t={q,steps:[],kind:'research',badge:'Agent',live:'',lastT:0,t0:Date.now()};turns.push(t);cur=t;view!=='work'&&show('work');
+ $('#ttitle').textContent=turns[0].q.slice(0,46);tab=null;renderThread();renderPanel();
+ const p=new URLSearchParams({q,docs:docs.map(d=>d.id).join(','),h:JSON.stringify(convo.slice(-4).map(c=>({u:c.u.slice(0,300),a:c.a.slice(0,500)})))});if(speed)p.set('mode',speed);const f=force||(mode==='chat'?'chat':'');if(f)p.set('force',f);else p.set('agent','1');docs=[];renderFiles();
+ es=new EventSource('/api/chat?'+p);const fin=()=>{es.close();busy=false;t.done=true;tab=null;if(!t.secs)t.secs=((Date.now()-t0_)/1000).toFixed(1);renderThread();renderPanel();sideList()};const t0_=Date.now();
+ es.addEventListener('done',fin);es.onerror=()=>{if(busy){addStep(t,'err','Connection closed',true,{t:t.lastT});t.steps.find(s=>s.key==='err').title='Error';fin()}};
+ let tm=0;es.onmessage=m=>{const e=JSON.parse(m.data);onEvent(t,e);if(e.step==='final'){convo.push({u:q,a:t.answer||(e.circuit?'Built a circuit: '+JSON.stringify(e.circuit).slice(0,300):'')});t.secs=(e.t!=null?e.t:(Date.now()-t0_)/1000).toFixed(1)}
+  if(e.step==='final'){tab=null}if(e.step==='final'||e.step==='intent'){renderThread();renderPanel()}else if(!tm){tm=setTimeout(()=>{tm=0;renderThread()},120)}}}
+function renderThread(){const solo=turns.length&&turns.every(t=>CHATLIKE.includes(t.kind));$('#thread').classList.toggle('wide',solo);$('#panel').style.display=solo?'none':'';
+ const t=turns[turns.length-1];if(t)$('#tbadge').textContent=t.badge;
+ $('#tscroll').innerHTML=turns.map((t,ti)=>{const agentic=!CHATLIKE.includes(t.kind);const st=t.steps.map((s,i)=>{const last=!t.done&&i===t.steps.length-1;return `<div class="st"><span class="ic ${s.warn?'warn':last?'run':''}">${s.warn?'!':last?'':'&#10003;'}</span><div><b>${esc(s.title)}</b><small>${esc(s.detail)}</small></div><span class="t">${s.time?s.time.toFixed(1)+'s':''}</span></div>`}).join('');
+  const src=(t.final&&t.final.sources||[]).slice(0,8).map(s=>`<a class="chip" ${s.url&&s.url.startsWith('http')?`href="${esc(s.url)}" target="_blank"`:''}>[${s.n}] ${esc(s.title.slice(0,34))}${s.title.length>34?'...':''}</a>`).join('');
+  return `<div class="ub">${esc(t.q)}</div>`+(agentic&&(t.steps.length||!t.done)?`<div class="run"><div class="h"><span>Agent run</span><span>${t.steps.length} steps${t.secs?' · '+t.secs+'s':''}</span></div>${st||'<div class="st"><span class="ic run"></span><div><b>Starting</b></div><span></span></div>'}</div>`:'')+
+  `<div class="ans">${t.done&&t.final&&(t.final.answer||t.final.circuit)?(agentic&&t.final.takeaway?md(t.final.takeaway)+'<div style="margin-top:6px"><a class="chip" onclick="tab=\'report\';renderPanel()">Read the full report</a></div>':t.final.answer?md(t.final.answer):summaryText(t.final)):(t.live&&!agentic?md(t.live):'')}</div>`+
+  (t.done&&t.final&&t.final.conversational&&t.kind==='chat'?`<div class="chips"><button class="btn" onclick="rerun(${ti},'research')">Research with sources</button><button class="btn" onclick="rerun(${ti},'circuit')">Build and simulate it</button></div>`:'')+
+  (t.done&&t.final&&t.final.suggestions&&t.final.suggestions.length&&ti===turns.length-1?`<div class="sug">${t.final.suggestions.map(x=>`<button onclick="followWith(this.textContent)">${esc(x)}</button>`).join('')}</div>`:'')+
+  (t.done&&agentic?`<div class="chips">${src}${t.runId?`<a class="chip run" onclick="tab='report';renderPanel()">Run #${rid(t.runId)} · Local</a>`:''}</div>`:'')}).join('');
+ const sc=$('#tscroll'),lt=turns[turns.length-1];if(lt&&lt.done){const u=[...sc.querySelectorAll('.ub')].pop();if(u)sc.scrollTop=u.offsetTop-12}else sc.scrollTop=sc.scrollHeight}
+function summaryText(f){const b=f.before_stats,a=f.after_stats;if(!f.circuit)return'';return `Built a ${f.circuit.n}-qubit circuit with ${f.stats.gates} gates, depth ${f.stats.depth} and ${f.stats.cnot_count} CNOT${f.stats.cnot_count===1?'':'s'}.`+(f.expected_mass!=null?` Ideal probability on the expected outcomes is ${(f.expected_mass*100).toFixed(1)}%, and ${(f.noisy_expected_mass*100).toFixed(1)}% under noise.`:'')+(b&&a&&b.cnot_count!==a.cnot_count?` The refinement cut CNOTs from ${b.cnot_count} to ${a.cnot_count}.`:'')}
+function followWith(q){run(q,$('#speed2').value)}
+function rerun(ti,force){const q=turns[ti].q;turns.splice(ti,1);convo.pop();busy=false;run(q,$('#speed2').value,force)}
+/* ---------- right panel ---------- */
+$$('#tabs a').forEach(a=>a.onclick=()=>{tab=a.dataset.tab;renderPanel()});
+function defaultTab(f){if(!f)return'circuit';if(f.circuit&&!f.answer)return'circuit';if(f.experiments&&f.experiments.length&&!f.answer)return'results';return f.answer?'report':'results'}
+function renderPanel(){const t=cur,f=t&&t.final;if(!tab&&f)tab=defaultTab(f);if(!tab)tab='circuit';$$('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.tab===tab));const box=$('#pscroll');
+ $('#exportnb').style.visibility=t&&t.runId?'visible':'hidden';$('#exportnb').onclick=()=>{location='/api/library/'+t.runId+'/notebook'};
+ if(!f){box.innerHTML=t&&!t.done?'<div class="empty">The agent is working. Results appear here as they are produced.</div>':'<div class="empty">Nothing to show yet.</div>';return}
+ if(tab==='circuit')box.innerHTML=tabCircuit(f);else if(tab==='state')box.innerHTML=tabState(f);else if(tab==='results')box.innerHTML=tabResults(f);else if(tab==='report')box.innerHTML=tabReport(f);else if(tab==='compare'){box.innerHTML='<div class="empty">Loading...</div>';tabCompare()}}
+let view_ba='after';
+function setBA(v){view_ba=v;renderPanel()}
+function tabCircuit(f){if(!f.circuit)return`<div class="empty">This run has no circuit. See the Report and Results tabs.</div>`;const n=f.circuit.n,showBefore=view_ba==='before'&&f.before_circuit,c=showBefore?f.before_circuit:f.circuit,st=showBefore?f.before_stats:f.after_stats||f.stats;
+ const lin=f.hardware==='linear',pairs=(f.before_circuit||f.circuit).gates.filter(g=>g.q.length===2&&Math.abs(g.q[0]-g.q[1])>1).map(g=>g.q.join('-'));
+ const fid=f.noisy_counts&&f.probs?fidelity(f.probs,f.noisy_counts):null,b=f.before_stats||f.stats,a=f.after_stats||f.stats,tot=Object.values(f.noisy_counts||{}).reduce((x,y)=>x+y,0);
+ const nodes=Array.from({length:n},(_,i)=>`<circle cx="${22+i*52}" cy="22" r="13" fill="var(--tealbg)" stroke="var(--teal)" stroke-width="1.5"/><text x="${22+i*52}" y="26" text-anchor="middle" style="fill:var(--teal);font-weight:600" font-size="11">${i}</text>`+(i?`<line x1="${22+(i-1)*52+13}" x2="${22+i*52-13}" y1="22" y2="22" stroke="var(--teal)" stroke-width="1.5"/>`:'')).join('');
+ return `<div class="card"><div class="hh"><div style="display:flex;gap:14px;align-items:center"><b>Circuit</b>${f.before_circuit?`<div class="togg"><button class="${showBefore?'on':''}" onclick="setBA('before')">Before</button><button class="${!showBefore?'on':''}" onclick="setBA('after')">After refine</button></div>`:''}</div><span>depth ${st.depth} · CNOT ${st.cnot_count} · SWAP ${st.swaps||0}</span></div>${circuitSVG(c)}</div>
+ <div class="g2"><div class="card"><h4>Coupling map</h4><svg width="${n*52}" height="44">${nodes}</svg><div style="color:var(--mut);font-size:12px;margin-top:6px">${lin?'Linear chain. '+(pairs.length?'Pairs '+pairs.join(', ')+' in the first draft are not connected, so routing needs SWAPs.':'Every gate acts on neighbours, so no SWAPs are needed.'):'All-to-all connectivity: no routing constraint.'}</div></div>
+ <div class="card"><div class="hh"><h4 style="margin:0">Measurement counts</h4><span>${tot} shots · noisy</span></div>${f.noisy_counts?bars(f.noisy_counts,n):'<div class="empty">No shot data</div>'}</div></div>
+ <div class="g3" style="margin-bottom:12px">${(f.bloch||[]).slice(0,3).map(blochCard).join('')}</div>
+ <div class="g4"><div class="card tile"><small>Fidelity</small><b class="t">${fid==null?'n/a':fid.toFixed(3)}</b></div><div class="card tile"><small>Depth</small><b>${b.depth} &rarr; ${a.depth}</b></div><div class="card tile"><small>CNOT count</small><b>${b.cnot_count} &rarr; ${a.cnot_count}</b></div><div class="card tile"><small>Run</small><b>#${f.run_id?rid(f.run_id):'-'}</b></div></div>
+ <div style="color:var(--mut);font-size:11.5px">Fidelity is the classical overlap between ideal and noisy outcome distributions.</div>`}
+function tabState(f){if(!f.probs)return`<div class="empty">State data is shown for circuit runs.</div>`;const pr=Object.entries(f.probs).sort((a,b)=>b[1]-a[1]).slice(0,16);
+ return `<div class="card"><h4>Ideal measurement probabilities</h4>${pr.map(([k,v])=>`<div style="display:flex;gap:10px;align-items:center;margin:3px 0"><span class="mono" style="width:60px">|${k}&gt;</span><span style="flex:1;height:10px;background:var(--soft2);border-radius:3px"><span style="display:block;height:10px;width:${v*100}%;background:var(--blue);border-radius:3px"></span></span><span class="mono" style="width:54px;text-align:right">${(v*100).toFixed(1)}%</span></div>`).join('')}</div>
+ <div class="g3">${(f.bloch||[]).map(blochCard).join('')}</div>${f.qasm?`<div class="card" style="margin-top:12px"><h4>OpenQASM</h4><pre class="mono" style="margin:0;font-size:11.5px;overflow:auto">${esc(f.qasm)}</pre></div>`:''}`}
+function expCard(e){return `<div class="card"><h4>${esc(e.id||'')} ${esc(e.kind)}</h4>${chart(e.series,e.xlabel,e.ylabel)}<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px">${Object.entries(e.summary||{}).map(([k,v])=>`<span style="color:var(--mut)">${esc(k)} <b style="color:var(--tx)">${typeof v==='number'?+v.toPrecision(4):esc(Array.isArray(v)?v.join(','):v)}</b></span>`).join('')}</div><div style="color:var(--mut);font-size:11.5px;margin-top:4px">params ${esc(JSON.stringify(e.params||{}))} · computed by simulation, not generated by a model</div></div>`}
+function tabResults(f){let h='';if(f.series&&f.kind)h+=expCard(f);(f.experiments||[]).forEach(e=>h+=expCard(e));
+ if(f.maths_checks&&f.maths_checks.length)h+=`<div class="card"><h4>Maths checks (computed)</h4>${f.maths_checks.map(m=>`<div style="margin:4px 0"><span class="tg ${m.ok?'ok':m.ok===false?'warn':'gray'}">${m.ok?'verified':m.ok===false?'failed':'not checkable'}</span> ${esc(m.statement||'')} <small style="color:var(--mut)">${esc(m.method||m.error||'')}</small></div>`).join('')}</div>`;
+ return h||'<div class="empty">No simulation or computed checks in this run.</div>'}
+function tabReport(f){if(!f.answer&&!f.circuit)return`<div class="empty">No report for this run.</div>`;const src=(f.sources||[]).map(s=>`<div style="margin:5px 0"><span class="badge">${s.n}</span> ${s.url&&s.url.startsWith('http')?`<a href="${esc(s.url)}" target="_blank">${esc(s.title)}</a>`:esc(s.title)} <small style="color:var(--mut)">${esc((s.authors||[]).slice(0,3).join(', '))} ${s.year?'('+s.year+')':''}</small></div>`).join('');
+ return `<div class="card"><div class="hh"><h4 style="margin:0">Report</h4><span>${f.conversational?'conversational, not source-cited':f.no_sources?'no relevant papers retrieved, not source-cited':f.verified?'citations verified':'not fully verified'}</span></div><div class="ans">${f.answer?md(f.answer):summaryText(f)}</div></div>${src?`<div class="card"><h4>Sources</h4>${src}</div>`:''}`}
+async function tabCompare(){const ids=saved.length?saved:await (await fetch('/api/library')).json();$('#pscroll').innerHTML=`<div class="card"><div class="hh"><h4 style="margin:0">Compare runs</h4><button class="btn pri" onclick="doCmp()">Compare selected</button></div>${ids.length?ids.slice(0,30).map(x=>`<label style="display:flex;gap:8px;margin:5px 0"><input type="checkbox" class="cmpc" value="${x.id}"> ${esc(x.title)} <small style="color:var(--mut)">${x.kind}</small></label>`).join(''):'<div class="empty">No saved runs yet.</div>'}</div><div id="cmpres"></div>`}
+async function doCmp(){const ids=$$('.cmpc').filter(c=>c.checked).map(c=>c.value);if(ids.length<2){$('#cmpres').innerHTML='<div class="empty">Select at least two runs.</div>';return}const d=await (await fetch('/api/library/compare?ids='+ids.join(','))).json();
+ $('#cmpres').innerHTML=`<div class="card"><h4>Side by side</h4><div style="overflow:auto"><table class="cmp"><tr><th></th>${d.runs.map(r=>`<th>${esc(r.title)}</th>`).join('')}</tr>${d.keys.map(k=>`<tr><td style="color:var(--mut)">${esc(k)}</td>${d.runs.map(r=>`<td>${r.metrics[k]==null?'-':esc(typeof r.metrics[k]==='object'?JSON.stringify(r.metrics[k]):String(r.metrics[k]))}</td>`).join('')}</tr>`).join('')}</table></div>${d.runs.some(r=>r.series&&r.series.length)?'<h4 style="margin-top:12px">Overlay</h4>'+chart(d.runs.filter(r=>r.series&&r.series.length).map(r=>({...r.series[0],name:r.title})),'','',560,250):''}</div>`}
+async function openSaved(id){const r=await (await fetch('/api/library/'+id)).json();if(!r.payload)return;const p=r.payload;const t={q:r.title,steps:[],kind:r.kind==='research'?'research':r.kind==='circuit'?'circuit':'experiment',badge:'Agent',done:true,runId:r.id,final:Object.assign({run_id:r.id},p)};if(r.kind==='experiment'){t.final={experiments:[],...p,answer:p.summary?'Experiment result (computed by simulation): '+JSON.stringify(p.summary):''}}
+ if(r.kind==='optimize'){const fr=p.frames||[];t.final={circuit:p.optimized,before_circuit:fr[0]&&fr[0].circuit,stats:p.after_stats||{gates:p.optimized.gates.length,depth:p.after.depth,cnot_count:p.after.cx},before_stats:{depth:p.before.depth,cnot_count:p.before.cx,swaps:0},after_stats:{depth:p.after.depth,cnot_count:p.after.cx,swaps:0},hardware:'all',bloch:[],probs:null,answer:`CNOT count ${p.before.cx} to ${p.after.cx}. Equivalent to the original: ${p.equivalent?'yes':'NO'} (fidelity ${p.fidelity}).`,run_id:r.id}}
+ turns=[t];cur=t;tab=null;view_ba='after';$('#ttitle').textContent=r.title.slice(0,46);show('work');renderThread();renderPanel()}
+/* ---------- library ---------- */
+async function loadLib(){concepts=await (await fetch('/api/concepts')).json();renderLib();concepts.filter(c=>c.source==='unchecked').forEach(async c=>{const j=await (await fetch(`/api/concepts/${c.id}/verify`,{method:'POST'})).json();c.source=j.source;renderLib()})}
+const SRC={verified:['ok','Verified'],partial:['amber','Partly verified'],needs_source:['amber','Needs source'],unchecked:['gray','Checking...']};
+function renderLib(){const q=$('#lsearch').value.toLowerCase();let L=concepts.filter(c=>(c.name+c.field+c.key_papers.join(' ')).toLowerCase().includes(q));if(libf==='needs')L=L.filter(c=>c.source!=='verified');if(libf==='repro')L=L.filter(c=>c.experiment);
+ if(!selC&&L.length)selC=L[0].id;
+ $('#ltb').innerHTML=L.map(c=>`<tr class="r ${selC===c.id?'on':''}" onclick="selC='${c.id}';renderLib()"><td><b>${esc(c.name)}</b></td><td><span class="tg ${esc(c.field)}">${esc(c.field)}</span></td><td>${c.key_papers.map(esc).join('<br>')||'<span style="color:var(--mut)">none yet</span>'}</td><td><span class="tg ${SRC[c.source][0]}">${SRC[c.source][1]}</span></td><td><span class="tg ${c.understanding==='Mastered'?'ok':c.understanding==='Learning'?'amber':'gray'}" style="cursor:pointer" onclick="event.stopPropagation();cycle('${c.id}')">${esc(c.understanding)}</span></td><td>${c.experiment?`<button class="btn" onclick="event.stopPropagation();reproduceC('${c.id}')">Reproduce</button>`:''}</td></tr>`).join('')||'<tr><td colspan=6 class="empty">No concepts match.</td></tr>';
+ const c=concepts.find(x=>x.id===selC);$('#ldetail').innerHTML=c?`<div class="d card" style="flex:1;margin:0"><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><b style="font-size:14px">${esc(c.name)}</b><span class="tg ${SRC[c.source][0]}">${SRC[c.source][1]}</span></div><div style="max-width:640px">${esc(c.blurb)}</div></div><div class="a card" style="margin:0;width:260px"><button class="btn pri" ${c.experiment?'':'disabled style="opacity:.5"'} onclick="reproduceC('${c.id}')">Reproduce this experiment</button><button class="btn" onclick="askC('${c.id}')">Ask in chat</button><div style="color:var(--mut);font-size:11.5px">Marked "approximated" unless the paper's full method is reproduced.</div></div>`:''}
+$('#lsearch').oninput=renderLib;$$('.ltabs a').forEach(a=>a.onclick=()=>{libf=a.dataset.f;$$('.ltabs a').forEach(x=>x.classList.toggle('on',x===a));renderLib()});
+async function cycle(id){const c=concepts.find(x=>x.id===id),o=['To learn','Learning','Mastered'];c.understanding=o[(o.indexOf(c.understanding)+1)%3];renderLib();fetch(`/api/concepts/${id}/understanding`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({level:c.understanding})})}
+function askC(id){const c=concepts.find(x=>x.id===id);newResearch();$('#q').value=`Explain ${c.name} with the key papers and the maths, and show a small simulation if one applies.`;mode='agent';submitHome()}
+async function reproduceC(id){const c=concepts.find(x=>x.id===id);const r=await fetch('/api/experiment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:c.experiment,params:{}})});const e=await r.json();if(e.error)return alert(e.error);
+ const t={q:'Reproduce: '+c.name,steps:[{key:'sim',title:'Simulate',detail:`${e.kind}: ${JSON.stringify(e.summary).slice(0,90)}`,time:0}],kind:'experiment',badge:'Agent',done:true,runId:e.run_id,final:Object.assign({answer:`Small-scale simulation of ${c.name}. Marked approximated: it uses a reduced setup, not the paper's full method.`,run_id:e.run_id},e)};turns=[t];cur=t;tab='results';$('#ttitle').textContent=t.q;show('work');renderThread();renderPanel()}
+function addCard(){const n=prompt('Concept name');if(!n)return;const f=prompt('Field (for example Variational)','General')||'General';fetch('/api/concepts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,field:f})}).then(()=>loadLib())}
+async function loadReports(){const l=(await (await fetch('/api/library')).json()).filter(x=>x.kind==='research');$('#replist').innerHTML=l.length?l.map(x=>`<div class="card" style="display:flex;align-items:center;gap:10px"><span style="flex:1;cursor:pointer" onclick="openSaved('${x.id}')"><b>${esc(x.title)}</b><br><small style="color:var(--mut)">${new Date(x.created*1000).toLocaleString()}</small></span><a class="btn" href="/api/library/${x.id}/notebook" download>Notebook</a></div>`).join(''):'<div class="empty">Reports from your research runs appear here.</div>'}
+sideList();
+</script></body></html>

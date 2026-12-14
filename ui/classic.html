@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qubit Research</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<style>
+:root{--bg:#0f1012;--side:#0b0b0d;--panel:#16171a;--panel2:#1d1e22;--line:#2a2b31;--tx:#e8e8ec;--mut:#8a8b94;--acc:#6aa7ff;--ok:#5fcf80;--bad:#ff6b6b;--warn:#e8b45a}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+.app{display:flex;height:100%}
+aside{width:224px;background:var(--side);border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:2px;overflow:auto}
+.logo{font-weight:650;font-size:15px;padding:2px 10px 14px;letter-spacing:.01em}
+.nav{padding:7px 10px;border-radius:7px;color:#b9bac3;cursor:pointer}.nav:hover{background:var(--panel2)}.nav.on{background:var(--panel2);color:#fff}
+.cap{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.07em;margin:16px 10px 4px}
+.recent{padding:4px 10px;font-size:12.5px;color:#a5a6b0;border-radius:6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.recent:hover{background:var(--panel2)}
+main{flex:1;display:flex;flex-direction:column;min-width:0}
+.top{padding:10px 24px;color:var(--mut);font-size:12.5px;display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line)}
+.prov{display:flex;gap:12px;flex-wrap:wrap;justify-content:flex-end}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:#4a4b52}.dot.ok{background:var(--ok)}
+.view{flex:1;overflow:auto;padding:24px 32px;display:none}.view.on{display:block}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:6px 12px}.btn:hover{border-color:#4a4b55}.btn.pri{background:var(--acc);border-color:var(--acc);color:#07101f;font-weight:600}
+select,input[type=text],textarea.code{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:6px 9px;outline:none}select{padding:5px 8px;font-size:13px}
+#hero{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60%;text-align:center}
+#hero h1{font-size:26px;font-weight:600;margin:0 0 6px}#hero p{color:var(--mut);margin:0 0 22px}
+.box{width:min(720px,100%);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-align:left}.box:focus-within{border-color:#4a5b78}
+.box textarea{width:100%;background:none;border:0;resize:none;outline:none;min-height:56px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+.chips{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;justify-content:center;max-width:720px}.chip{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:5px 11px;font-size:12.5px;color:#c7c8d0;cursor:pointer}.chip:hover{border-color:#4a4b55}
+.files{font-size:12px;color:var(--mut)}.files b{color:var(--acc);font-weight:500;margin-right:10px}
+.msg{max-width:900px;margin:0 auto 28px}.u{background:var(--panel2);padding:9px 14px;border-radius:10px;display:inline-block;max-width:100%}
+.loop{display:flex;gap:6px;margin:14px 0 10px;flex-wrap:wrap;align-items:center}
+.node{border:1px solid var(--line);border-radius:6px;padding:2px 10px;font-size:12px;color:var(--mut)}.node.on{border-color:var(--acc);color:#fff;background:#1c2a40}.node.done{border-color:#2d5a3c;color:var(--ok)}
+.sep{width:14px;height:1px;background:var(--line)}
+.trace{border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:12px;max-height:200px;overflow:auto;background:var(--panel);margin-bottom:14px}
+.tr{display:flex;gap:10px;padding:1.5px 0;color:#b4b5be}.tr .ag{min-width:118px;color:var(--acc)}.tr .tm{color:#5e5f68;min-width:44px;text-align:right}.tr.err{color:var(--bad)}
+.ans{line-height:1.7}.ans h1,.ans h2,.ans h3{margin:20px 0 6px;font-weight:600}.ans table{border-collapse:collapse}.ans td,.ans th{border:1px solid var(--line);padding:4px 10px}.ans code{background:var(--panel2);padding:1px 5px;border-radius:4px}.ans pre{background:var(--panel);padding:10px;border-radius:8px;overflow:auto}
+.src{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin:16px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:12.5px;display:block;color:inherit;text-decoration:none}a.card:hover{border-color:var(--acc)}
+.card .n{display:inline-block;background:#1c2a40;color:var(--acc);border-radius:4px;padding:0 6px;margin-right:6px;font-weight:600}.card small{color:var(--mut);display:block;margin-top:3px}
+.card .lnk{margin-top:6px;display:flex;gap:6px}
+.badge{display:inline-block;padding:1px 9px;border-radius:5px;font-size:12px;margin:0 6px 6px 0;border:1px solid var(--line);color:#b4b5be}.badge.ok{color:var(--ok);border-color:#2d5a3c}.badge.bad{color:var(--warn);border-color:#6b5421}.badge.no{color:var(--bad);border-color:#6b2c2c}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:1000px){.grid2{grid-template-columns:1fr}}
+.pane{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}.pane h4{margin:0 0 8px;font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.07em;font-weight:600}
+.bars .b{display:flex;align-items:center;gap:8px;font-size:12px;margin:2px 0;font-family:ui-monospace,Menlo,monospace}.bars .bar{height:10px;background:var(--acc);border-radius:2px}
+.bloch{display:flex;gap:10px;flex-wrap:wrap}.bloch div{font-size:11px;text-align:center;color:var(--mut)}
+textarea.code{width:100%;height:140px;font:12px ui-monospace,Menlo,monospace;color:#cfe0ff;padding:8px}
+label{font-size:12px;color:var(--mut);display:block;margin:8px 0 2px}input[type=range]{width:100%}
+.stat{display:flex;gap:18px;font-size:12px;color:#c4c5cd;margin:8px 0;flex-wrap:wrap}.stat b{color:#fff;font-weight:600}
+pre.q{background:var(--bg);border-radius:6px;padding:8px;font-size:11.5px;max-height:150px;overflow:auto;margin:6px 0}
+.legend{display:flex;gap:14px;font-size:11.5px;color:var(--mut);margin-top:4px;flex-wrap:wrap}.legend i{display:inline-block;width:10px;height:3px;margin-right:5px;vertical-align:middle}
+.verdict{font-size:20px;font-weight:650;margin:4px 0 8px}.verdict.reproduced{color:var(--ok)}.verdict.partially{color:var(--warn)}.verdict.not{color:var(--bad)}
+h3.t{margin:0 0 4px;font-size:18px;font-weight:600}p.sub{margin:0 0 18px;color:var(--mut)}
+</style></head><body><div class="app">
+<aside>
+  <div class="logo">Qubit Research</div>
+  <button class="btn" onclick="newChat()">New chat</button>
+  <div class="cap">Workspace</div>
+  <div class="nav on" data-v="chat">Research chat</div><div class="nav" data-v="exp">Experiments</div><div class="nav" data-v="rep">Reproduce a paper</div>
+  <div class="nav" data-v="tut">Guided tutorial</div><div class="nav" data-v="opt">CNOT optimizer</div><div class="nav" data-v="sim">Simulator and hardware</div><div class="nav" data-v="lib">Run library</div>
+  <div class="cap">Recent</div><div id="recent"></div>
+</aside>
+<main>
+  <div class="top"><span>Research papers, derive the math, run the experiment, check the claim.</span><span class="prov" id="prov"></span></div>
+
+  <div class="view on" id="v-chat">
+    <div id="hero"><h1>Research quantum computing, then run it.</h1><p>Ask a question, or describe a circuit to build and simulate.</p>
+      <div class="box"><textarea id="q" placeholder="Why do barren plateaus occur?   |   Create a 3-qubit Grover search with marked state 101"></textarea>
+        <div class="files" id="files"></div>
+        <div class="row"><select id="mode"><option value="">Auto speed</option><option value="fast">Fast</option><option value="shallow">Balanced</option><option value="deep">Deep (subagents)</option></select>
+          <select id="force"><option value="">Auto task</option><option value="chat">Chat</option><option value="research">Research with sources</option><option value="circuit">Build circuit</option><option value="task">Multi-step task</option></select><span class="sp"></span>
+          <button class="btn" onclick="file.click()">Attach file</button><input type="file" id="file" hidden accept=".pdf,.txt,.md,.tex"><button class="btn" id="mic">Voice</button><button class="btn pri" onclick="ask()">Send</button></div></div>
+      <div class="chips"><span class="chip" data-p="Why do barren plateaus occur in variational quantum circuits? Derive the gradient variance scaling.">Barren plateaus: math and simulation</span>
+        <span class="chip" data-p="Create a 3-qubit GHZ state optimized for linear hardware connectivity">GHZ on linear hardware</span>
+        <span class="chip" data-p="Create a 3-qubit Grover search with marked state 101">Grover search</span>
+        <span class="chip" data-p="Compare Grover search and quantum amplitude estimation: assumptions and speedups">Compare algorithms</span></div></div>
+    <div id="thread"></div>
+  </div>
+
+  <div class="view" id="v-exp"><h3 class="t">Experiments</h3><p class="sub">Simulation-backed experiments. Results are computed, not generated by a language model.</p><div class="grid2" id="expcards"></div><div id="expout"></div></div>
+
+  <div class="view" id="v-rep"><h3 class="t">Reproduce a paper</h3><p class="sub">Paste an arXiv id or link (or an abstract). The agent maps the paper to a runnable simulation, runs it, and a numeric check (not the model) decides the verdict.</p>
+    <div class="row" style="margin-bottom:14px"><input type="text" id="rt" style="flex:1" placeholder="1803.11173   or   https://arxiv.org/abs/2001.00550   or paste text"><button class="btn pri" onclick="reproduce()">Reproduce</button></div>
+    <div id="repout"></div></div>
+
+  <div class="view" id="v-sim"><div class="grid2"><div>
+    <div class="pane"><h4>Circuit editor</h4><div class="row" id="gates"></div>
+      <label>Qubits: <span id="nq">3</span></label><input type="range" id="n" min="1" max="6" value="3">
+      <label>Circuit JSON</label><textarea class="code" id="cj"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn" onclick="setC({n:3,gates:[{g:'h',q:[0]},{g:'cx',q:[0,1]},{g:'cx',q:[0,2]}]})">GHZ-3</button><button class="btn" onclick="preset('grover')">Grover-3</button><button class="btn" onclick="preset('qft')">QFT-3</button><button class="btn" onclick="preset('vqc')">VQC-3</button></div>
+      <div id="err" style="color:var(--bad);font-size:12px;margin-top:6px"></div></div>
+    <div class="pane"><h4>Execution</h4>
+      <label>Backend</label><select id="be"></select><div id="benote" style="font-size:12px;color:var(--mut);margin-top:4px"></div>
+      <label>Shots: <span id="shv">1024</span></label><input type="range" id="shots" min="100" max="8192" value="1024" step="100">
+      <label>Gate noise (local simulator only): <span id="nov">0</span></label><input type="range" id="noise" min="0" max="0.1" step="0.005" value="0">
+      <label>Readout error: <span id="rdv">0</span></label><input type="range" id="readout" min="0" max="0.2" step="0.01" value="0">
+      <label><input type="checkbox" id="tp"> Show transpiled for a linear coupling map (SWAP insertion)</label>
+      <label id="cfl" style="display:none"><input type="checkbox" id="cf"> I confirm: submit this circuit to IBM Quantum under my account</label>
+      <div class="row" style="margin-top:10px"><button class="btn pri" onclick="runBackend()">Run</button></div><div id="hwout"></div></div></div>
+    <div id="simout"></div></div></div>
+
+
+  <div class="view" id="v-tut"><h3 class="t">Guided tutorial</h3><p class="sub">Step through a circuit one stage at a time. Every probability and Bloch vector shown comes from the simulator.</p>
+    <div class="row" id="tutl" style="margin-bottom:14px"></div><div id="tutstage"></div></div>
+
+  <div class="view" id="v-opt"><h3 class="t">CNOT optimizer</h3><p class="sub">Watch redundant two-qubit gates being found and dropped. Every result is checked to be equivalent to the original on random input states.</p>
+    <div class="row" style="margin-bottom:14px"><select id="optd"></select><button class="btn pri" onclick="runOpt()">Optimize and animate</button><button class="btn" onclick="playOpt()">Replay</button><span class="sp"></span><span id="optsum" style="color:var(--mut)"></span></div><div id="optstage"></div></div>
+  <div class="view" id="v-lib"><h3 class="t">Run library</h3><p class="sub">Every run is saved. Select two to four to compare side by side, or export one as a notebook with seeds and versions.</p><div class="row" style="margin-bottom:10px"><button class="btn pri" onclick="cmpRuns()">Compare selected</button></div><div id="cmpout"></div><div id="libl"></div></div>
+</main></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let convo=[],docs=[],history=JSON.parse(localStorage.getItem('qr_hist')||'[]'),busy=false;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const COL=['#6aa7ff','#5fcf80','#e8b45a','#ff6b6b'];
+$$('.nav').forEach(n=>n.onclick=()=>{$$('.nav').forEach(x=>x.classList.remove('on'));n.classList.add('on');$$('.view').forEach(v=>v.classList.remove('on'));$('#v-'+n.dataset.v).classList.add('on');if(n.dataset.v==='lib')loadLib();if(n.dataset.v==='tut')loadTut();if(n.dataset.v==='opt')loadOpt();if(n.dataset.v==='exp')loadExp()});
+function go(v){$$('.nav').find(n=>n.dataset.v===v).click()}
+$$('.chip[data-p]').forEach(c=>c.onclick=()=>{$('#q').value=c.dataset.p;ask()});
+function newChat(){convo=[];$('#thread').innerHTML='';$('#hero').style.display='';$('#q').value='';docs=[];renderFiles();go('chat')}
+function renderRecent(){$('#recent').innerHTML=history.slice(0,12).map((h,i)=>`<div class="recent" onclick="go('chat');$('#q').value=history[${i}]">${esc(h)}</div>`).join('')}renderRecent();
+fetch('/api/providers').then(r=>r.json()).then(j=>{$('#prov').innerHTML=`<span><i class="dot ${j.ready?'ok':''}"></i>${j.ready?'Engine ready':'No engine configured (see .env.example)'}</span>`+(j.cloud?'<span>cloud</span>':'')+(j.local?'<span>local</span>':'')}).catch(()=>{});
+$('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;const fd=new FormData();fd.append('file',f);const r=await fetch('/api/upload',{method:'POST',body:fd});const j=await r.json();if(j.id){docs.push(j);renderFiles()}else alert(j.error||'upload failed');e.target.value=''};
+function renderFiles(){$('#files').innerHTML=docs.map(d=>`<b>${esc(d.name)}</b>`).join('')}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
+$('#mic').onclick=()=>{if(!SR)return alert('Voice input is not supported in this browser');if(rec){rec.stop();return}rec=new SR();rec.interimResults=true;rec.onresult=e=>{$('#q').value=[...e.results].map(r=>r[0].transcript).join('')};rec.onend=()=>{rec=null;$('#mic').textContent='Voice'};rec.start();$('#mic').textContent='Listening'};
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask()}});
+function md(t){const m=[];t=t.replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\$([^\n$]+?)\$|\\\(([\s\S]+?)\\\)/g,(a,b,c,d,e)=>{m.push([b??c??d??e,b!==undefined||c!==undefined]);return `@@M${m.length-1}@@`});
+ let h=window.marked?marked.parse(t):'<p>'+esc(t).replace(/\n/g,'<br>')+'</p>';if(window.DOMPurify)h=DOMPurify.sanitize(h);else h=h.replace(/<script[\s\S]*?<\/script>/gi,'').replace(/ on\w+=/gi,' data-x=');return h.replace(/@@M(\d+)@@/g,(a,i)=>{const[x,d]=m[i];try{return katex.renderToString(x,{displayMode:d,throwOnError:false})}catch(e){return esc(x)}})}
+/* charts */
+function chart(series,xl,yl,w=520,h=250){const all=series.flatMap(s=>s.x.map((x,i)=>[x,s.y[i]]));if(!all.length)return'';const xs=all.map(a=>a[0]),ys=all.map(a=>a[1]);let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);if(x1===x0)x1=x0+1;const pad=(y1-y0)*.08||.1;y0-=pad;y1+=pad;
+ const L=52,R=12,T=10,B=36,X=x=>L+(x-x0)/(x1-x0)*(w-L-R),Y=y=>T+(1-(y-y0)/(y1-y0))*(h-T-B);let s=`<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px;font-size:10px;fill:#8a8b94">`;
+ for(let i=0;i<=4;i++){const v=y0+(y1-y0)*i/4,y=Y(v);s+=`<line x1="${L}" x2="${w-R}" y1="${y}" y2="${y}" stroke="#25262b"/><text x="${L-6}" y="${y+3}" text-anchor="end">${(+v.toPrecision(3))}</text>`}
+ const xt=[...new Set(xs)].slice(0,12);xt.forEach(v=>s+=`<text x="${X(v)}" y="${h-B+14}" text-anchor="middle">${+(+v).toPrecision(3)}</text>`);
+ s+=`<text x="${(L+w-R)/2}" y="${h-4}" text-anchor="middle">${esc(xl||'')}</text><text transform="translate(11 ${(T+h-B)/2}) rotate(-90)" text-anchor="middle">${esc(yl||'')}</text>`;
+ series.forEach((se,k)=>{const c=COL[k%4],pts=se.x.map((x,i)=>`${X(x)},${Y(se.y[i])}`).join(' ');s+=`<polyline fill="none" stroke="${c}" stroke-width="2" ${k>0?'stroke-dasharray="5 4"':''} points="${pts}"/>`;if(k===0)se.x.forEach((x,i)=>s+=`<circle cx="${X(x)}" cy="${Y(se.y[i])}" r="3" fill="${c}"/>`)});
+ return s+`</svg><div class="legend">${series.map((se,k)=>`<span><i style="background:${COL[k%4]}"></i>${esc(se.name)}</span>`).join('')}</div>`}
+function expCard(e){return`<div class="pane"><h4>${esc(e.id||e.kind)} &middot; ${esc(e.kind)}</h4>${chart(e.series,e.xlabel,e.ylabel)}<div class="stat">${Object.entries(e.summary).map(([k,v])=>`<span>${esc(k)} <b>${typeof v==='number'?+v.toPrecision(4):esc(Array.isArray(v)?v.join(','):v)}</b></span>`).join('')}</div><div style="font-size:11.5px;color:var(--mut)">params: ${esc(JSON.stringify(e.params))}</div></div>`}
+/* flow */
+const FLOW={research:[['router','Route'],['planner','Plan'],['researcher','Research'],['experiment','Simulate'],['math_explainer','Math'],['supervisor','Supervise'],['writer','Write'],['verifier','Verify']],
+ chat:[['tutor','Answer']],
+ circuit:[['planner','Plan'],['generator','Generate'],['simulator','Simulate'],['analyzer','Analyze'],['refiner','Refine']]};
+function loopHTML(k){return FLOW[k].map(([a,l],i)=>(i?'<span class="sep"></span>':'')+`<span class="node" data-a="${a}">${l}</span>`).join('')}
+function light(box,agent){agent=agent.replace(/#\w+/,'').replace(/^(research)$/,'researcher').replace(/^math$/,'math_explainer');const ns=$$$('.node',box);let j=ns.findIndex(n=>n.dataset.a===agent);if(agent==='reviser')j=ns.findIndex(n=>n.dataset.a==='writer');if(j<0)return;ns.forEach((n,k)=>{if(k<j)n.classList.add('done');n.classList.toggle('on',k===j);if(k===j)n.classList.remove('done')})}
+function $$$(s,r){return[...r.querySelectorAll(s)]}
+function summ(e){const s=e.step,m='';
+ if(s==='rewrite')return`understood as: ${e.standalone}`;if(s==='route')return`mode=${e.mode}, workflow=${e.workflow}`;if(s==='plan')return e.sub_questions?`${e.sub_questions.length} sub-questions, ${e.math_concepts.length} math concepts${e.experiment?', experiment: '+e.experiment:''}${m}`:`${e.goal||''} (${e.n_qubits||'?'} qubits, ${e.hardware})${m}`;
+ if(s==='search')return`"${(e.queries[0]||'').slice(0,64)}" found ${JSON.stringify(e.sources)}${e.errors&&e.errors.length?' ('+e.errors.length+' search errors)':''}`;
+ if(s==='notes')return`${e.n_notes} notes, ${e.grounded??'?'} quote-verified${e.dropped_ungrounded?', '+e.dropped_ungrounded+' dropped (quote not in source)':''}${e.follow_up?'; gap: '+e.follow_up.slice(0,50):''}`;if(s==='explained')return`derived "${e.concept}"${m}`;
+ if(s==='spawn')return e.spawned.length?`spawning ${e.spawned.length}: ${e.spawned.join(' | ')}`:`no extra subagents needed. ${e.reason||''}`;
+ if(s==='experiment')return`${e.id||''} ${e.kind} ${JSON.stringify(e.summary).slice(0,90)}`;if(s==='skip')return e.reason;if(s==='equations')return`equations read from ${Object.keys(e.found).length} paper(s)`;
+ if(s==='check')return`${e.supported?'supported':e.issues.length+' issue(s)'}${e.cross_model?' (cross-model)':''}${m}`;
+ if(s==='circuit')return`${e.circuit.gates.length} gates on ${e.circuit.n} qubits${m}`;if(s==='simulate')return`ideal and noisy simulation, depth ${e.stats.depth}`;
+ if(s==='analyze')return`expected mass ${e.expected_mass==null?'n/a':e.expected_mass.toFixed(2)}; CNOT ${e.stats.cnot_count} to ${e.transpiled_stats.cnot_count}${e.problems.length?'; problems: '+e.problems.join('; ').slice(0,90):'; ok'}`;
+ if(s==='refine')return`rewrote circuit (${e.model}), fidelity vs previous ${e.state_fidelity_vs_previous}`;if(s==='rejected')return e.reason;if(s==='error')return e.error;
+ if(s==='uploads')return`using your files as sources ${JSON.stringify(e.sources)}`;if(s==='paper')return e.title;if(s==='spec')return`${e.spec.experiment||'none'}; claim: ${(e.spec.claim.text||'').slice(0,70)}; ${e.spec.faithfulness}${m}`;if(s==='verdict')return e.verdict;return s+m}
+/* chat */
+function ask(){const q=$('#q').value.trim();if(!q||busy)return;busy=true;history=[q,...history.filter(x=>x!==q)].slice(0,30);localStorage.setItem('qr_hist',JSON.stringify(history));renderRecent();$('#hero').style.display='none';$('#q').value='';
+ const el=document.createElement('div');el.className='msg';el.innerHTML=`<div class="u">${esc(q)}${docs.length?' <small style="color:var(--mut)">('+docs.length+' file)</small>':''}</div><div class="loop"></div><div class="trace"></div><div class="out"></div>`;$('#thread').appendChild(el);
+ const loop=$('.loop',el)||el.querySelector('.loop'),tr=el.querySelector('.trace'),out=el.querySelector('.out');
+ const p=new URLSearchParams({q,docs:docs.map(d=>d.id).join(','),h:JSON.stringify(convo.slice(-4).map(c=>({u:c.u.slice(0,300),a:c.a.slice(0,500)})))});if($('#mode').value)p.set('mode',$('#mode').value);if($('#force').value)p.set('force',$('#force').value);
+ const es=new EventSource('/api/chat?'+p);let kind='research';const fin=()=>{es.close();busy=false;el.scrollIntoView({block:'end'})};
+ es.addEventListener('done',fin);es.onerror=()=>{if(busy){tr.insertAdjacentHTML('beforeend','<div class="tr err">connection closed</div>');fin()}};
+ let live=null,acc='',tmr=0;es.onmessage=m=>{const e=JSON.parse(m.data);if(e.step==='intent'){kind=e.intent;if(FLOW[kind])loop.innerHTML=loopHTML(kind);if(kind==='chat'||kind==='offtopic')tr.style.display='none';return}
+  if(e.step==='token'){if(!live){live=document.createElement('div');live.className='ans';out.appendChild(live)}if(e.replace)acc='';acc+=e.text;clearTimeout(tmr);tmr=setTimeout(()=>{live.innerHTML=md(acc)},60);return}
+  if(loop.firstChild)light(loop,e.agent);tr.insertAdjacentHTML('beforeend',`<div class="tr ${e.step==='error'?'err':''}"><span class="tm">${e.t}s</span><span class="ag">${esc(e.agent)}</span><span>${esc(summ(e))}</span></div>`);tr.scrollTop=1e9;
+  if(e.step==='final'){$$$('.node',loop).forEach(n=>{n.classList.toggle('on',false);n.classList.add('done')});if(live)live.style.display='none';if(kind==='task')showTask(out,e);else if(kind==='circuit')showCircuit(out,e);else showResearch(out,e,q);extras(out,e);convo.push({u:q,a:(e.answer||(e.stats?'Built a circuit: '+JSON.stringify(e.circuit).slice(0,300):''))})}if(e.step==='error')busy=false};
+ docs=[];renderFiles()}
+function showResearch(out,e,q){out.innerHTML=(e.conversational?(e.offtopic?'':`<div><span class="badge bad">conversational answer, not source-cited</span></div>`):`<div><span class="badge ${e.verified?'ok':'bad'}">${e.verified?'citations verified':'not fully verified'}</span><span class="badge">${esc(e.mode||'')} / ${esc(e.workflow||'')}</span></div>`)+`
+ ${(e.experiments||[]).map(expCard).join('')}<div class="ans">${md(e.answer)}</div>
+ ${e.conversational&&!e.offtopic?`<div class="row" style="margin:10px 0"><button class="btn" onclick="rerun('research')">Research with sources</button><button class="btn" onclick="rerun('circuit')">Build and simulate it</button></div>`:''}<div class="src">${e.sources.map(s=>`<div class="card"><span class="n">${s.n}</span>${s.url.startsWith('http')?`<a href="${esc(s.url)}" target="_blank" style="color:inherit">${esc(s.title)}</a>`:esc(s.title)}<small>${esc((s.authors||[]).slice(0,3).join(', '))} ${s.year?'('+s.year+')':''}</small>${s.arxiv?`<div class="lnk"><button class="btn" onclick="repFrom('${esc(s.arxiv)}')">Reproduce</button></div>`:''}</div>`).join('')}</div>
+`}
+function dl(s){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'application/json'}));a.download='report.json';a.click()}
+function rerun(k){const q=convo.length?convo[convo.length-1].u:'';if(!q)return;busy=false;$('#force').value=k;$('#q').value=q;convo.pop();ask();$('#force').value=''}
+function repFrom(id){go('rep');$('#rt').value=id;reproduce()}
+function showCircuit(out,e){out.innerHTML=`<div class="pane"><h4>Final circuit</h4>${circuitSVG(e.circuit)}<div class="stat"><span>gates <b>${e.stats.gates}</b></span><span>depth <b>${e.stats.depth}</b></span><span>CNOTs <b>${e.stats.cnot_count}</b></span>${e.hardware==='linear'?`<span>linear map: CNOTs <b>${e.transpiled_stats.cnot_count}</b>, SWAPs <b>${e.transpiled_stats.swaps}</b></span>`:''}${e.expected_mass!=null?`<span>ideal on expected <b>${(e.expected_mass*100).toFixed(1)}%</b></span><span>noisy (1% gate error) <b>${(e.noisy_expected_mass*100).toFixed(1)}%</b></span>`:''}</div>${e.hardware==='linear'?'<h4>Transpiled for linear coupling</h4>'+circuitSVG(e.transpiled):''}</div>
+ <div class="grid2"><div class="pane"><h4>Ideal probabilities</h4>${bars(e.probs,1)}<h4 style="margin-top:12px">Noisy counts (1024 shots)</h4>${bars(e.noisy_counts,1024)}</div>
+ <div class="pane"><h4>Qubit states (Bloch projection)</h4><div class="bloch">${e.bloch.map((b,i)=>bloch(b,i)).join('')}</div><h4 style="margin-top:12px">OpenQASM</h4><pre class="q">${esc(e.qasm)}</pre><button class="btn" onclick='setC(${JSON.stringify(e.circuit)});go("sim")'>Open in simulator</button></div></div>`}
+/* drawing */
+function circuitSVG(c){const W=46,H=40,n=c.n,lv=Array(n).fill(0),cols=[];c.gates.forEach(g=>{const lo=Math.min(...g.q),hi=Math.max(...g.q);let l=0;for(let i=lo;i<=hi;i++)l=Math.max(l,lv[i]);for(let i=lo;i<=hi;i++)lv[i]=l+1;(cols[l]=cols[l]||[]).push(g)});
+ const w=60+cols.length*W+20,h=n*H+16;let s=`<svg viewBox="0 0 ${w} ${h}" width="${Math.min(w,980)}" style="max-width:100%"><g font-family="ui-monospace,monospace" font-size="12">`;
+ for(let i=0;i<n;i++){const y=22+i*H;s+=`<text x="6" y="${y+4}" fill="#8a8b94">q${i}</text><line x1="38" x2="${w-8}" y1="${y}" y2="${y}" stroke="#3a3b42"/>`}
+ cols.forEach((col,ci)=>col.forEach(g=>{const x=60+ci*W,ys=g.q.map(q=>22+q*H),lo=Math.min(...ys),hi=Math.max(...ys),clr=g.hl?'#ff6b6b':g.routing?'#e8b45a':'#6aa7ff';
+  if(g.q.length===1){s+=`<rect x="${x-14}" y="${ys[0]-13}" width="28" height="26" rx="4" fill="#1c2a40" stroke="${clr}"/><text x="${x}" y="${ys[0]+4}" text-anchor="middle" fill="#fff">${esc(g.g.toUpperCase().replace('DG','+'))}</text>`;return}
+  s+=`<line x1="${x}" x2="${x}" y1="${lo}" y2="${hi}" stroke="${clr}" stroke-width="2"/>`;
+  if(g.g==='cx'||g.g==='ccx'){const t=ys[ys.length-1];ys.slice(0,-1).forEach(y=>s+=`<circle cx="${x}" cy="${y}" r="4" fill="${clr}"/>`);s+=`<circle cx="${x}" cy="${t}" r="10" fill="#16171a" stroke="${clr}" stroke-width="2"/><path d="M${x-10} ${t}H${x+10}M${x} ${t-10}V${t+10}" stroke="${clr}" stroke-width="2"/>`}
+  else if(g.g==='swap'){ys.forEach(y=>s+=`<path d="M${x-6} ${y-6}L${x+6} ${y+6}M${x+6} ${y-6}L${x-6} ${y+6}" stroke="${clr}" stroke-width="2"/>`)}
+  else{ys.forEach(y=>s+=`<circle cx="${x}" cy="${y}" r="4" fill="${clr}"/>`);if(g.g==='cp')s+=`<text x="${x+7}" y="${lo-4}" fill="#8a8b94" font-size="9">P</text>`}}));
+ return s+'</g></svg>'}
+function bars(d,tot){const e=Object.entries(d).sort((a,b)=>a[0]<b[0]?-1:1);if(!e.length)return'<small>none</small>';const mx=Math.max(...e.map(x=>x[1]));
+ return`<div class="bars">${e.slice(0,32).map(([k,v])=>`<div class="b"><span style="width:${k.length*8+4}px">${k}</span><div class="bar" style="width:${Math.max(2,v/mx*220)}px"></div><span>${tot===1?(v*100).toFixed(1)+'%':v}</span></div>`).join('')}</div>`}
+function bloch([x,y,z],i){const r=Math.hypot(x,y,z),px=50+x*34+y*10,py=50-z*34-y*8;return`<div><svg width="100" height="100"><circle cx="50" cy="50" r="38" fill="none" stroke="#3a3b42"/><ellipse cx="50" cy="50" rx="38" ry="12" fill="none" stroke="#2a2b31"/><line x1="50" y1="10" x2="50" y2="90" stroke="#2a2b31"/><line x1="50" y1="50" x2="${px}" y2="${py}" stroke="#6aa7ff" stroke-width="2.5"/><circle cx="${px}" cy="${py}" r="3.5" fill="#e8e8ec"/><text x="44" y="9" fill="#6a6b74" font-size="9">|0&gt;</text><text x="44" y="99" fill="#6a6b74" font-size="9">|1&gt;</text></svg>q${i}, |r|=${r.toFixed(2)}${r<.95?'<br><span style="color:var(--warn)">entangled</span>':''}</div>`}
+/* experiments tab */
+let catalog=null;async function loadExp(){if(catalog)return;catalog=await (await fetch('/api/experiments')).json();$('#expcards').innerHTML=Object.entries(catalog).map(([k,v])=>`<div class="pane"><h4>${k}</h4><p style="margin:0 0 8px">${esc(v.desc)}</p><label>Parameters (JSON)</label><input type="text" id="p-${k}" style="width:100%" value='${esc(JSON.stringify(v.params))}'><div class="row" style="margin-top:8px"><button class="btn pri" onclick="runExp('${k}')">Run</button></div></div>`).join('')}
+async function runExp(k){let p;try{p=JSON.parse($('#p-'+k).value)}catch(e){return alert('Parameters must be valid JSON')}$('#expout').innerHTML='<p class="sub">Running...</p>';const r=await fetch('/api/experiment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:k,params:p})});const j=await r.json();$('#expout').innerHTML=j.error?`<p style="color:var(--bad)">${esc(j.error)}</p>`:expCard(j)}
+/* reproduce */
+function reproduce(){const t=$('#rt').value.trim();if(!t)return;const out=$('#repout');out.innerHTML='<div class="trace"></div><div class="res"></div>';const tr=out.firstChild,res=out.lastChild;let exp=null;
+ const es=new EventSource('/api/reproduce?target='+encodeURIComponent(t));es.addEventListener('done',()=>es.close());es.onerror=()=>es.close();
+ es.onmessage=m=>{const e=JSON.parse(m.data);tr.insertAdjacentHTML('beforeend',`<div class="tr ${e.step==='error'?'err':''}"><span class="tm">${e.t}s</span><span class="ag">${esc(e.agent)}</span><span>${esc(summ(e))}</span></div>`);
+  if(e.step==='experiment')res.innerHTML=expCard(e);
+  if(e.step==='final'){const c=e.verdict.startsWith('reproduced')?'reproduced':e.verdict.startsWith('partially')?'partially':'not';res.innerHTML=`<div class="verdict ${c}">${esc(e.verdict.toUpperCase())}</div>`+(e.result?expCard(Object.assign({id:'result'},e.result)):'')+`<div class="ans pane">${md(e.report)}</div>`}if(e.step==='error')res.innerHTML=`<p style="color:var(--bad)">${esc(e.error)}</p>`}}
+/* simulator */
+const GB=['h','x','y','z','s','t','rx','ry','rz','cx','cz','swap','cp','ccx','ccz'];
+$('#gates').innerHTML=GB.map(g=>`<button class="btn" style="padding:2px 8px" onclick="addG('${g}')">${g}</button>`).join('');
+function cur(){try{return JSON.parse($('#cj').value)}catch(e){return null}}
+function setC(c){$('#cj').value=JSON.stringify(c);$('#n').value=c.n;$('#nq').textContent=c.n;simulate()}
+function addG(g){const c=cur()||{n:+$('#n').value,gates:[]};const k=['cx','cz','swap','cp'].includes(g)?2:['ccx','ccz'].includes(g)?3:1;const o={g,q:[0,1,2].slice(0,k).map(x=>Math.min(x,c.n-1))};if(['rx','ry','rz','cp'].includes(g))o.theta=1.5708;c.gates.push(o);$('#cj').value=JSON.stringify(c);simulate()}
+function preset(k){ const P={grover:{n:3,gates:[{g:'h',q:[0]},{g:'h',q:[1]},{g:'h',q:[2]},{g:'x',q:[1]},{g:'mcz',q:[0,1,2]},{g:'x',q:[1]},{g:'h',q:[0]},{g:'h',q:[1]},{g:'h',q:[2]},{g:'x',q:[0]},{g:'x',q:[1]},{g:'x',q:[2]},{g:'mcz',q:[0,1,2]},{g:'x',q:[0]},{g:'x',q:[1]},{g:'x',q:[2]},{g:'h',q:[0]},{g:'h',q:[1]},{g:'h',q:[2]}]},
+ qft:{n:3,gates:[{g:'x',q:[2]},{g:'h',q:[0]},{g:'cp',q:[1,0],theta:1.5708},{g:'cp',q:[2,0],theta:0.7854},{g:'h',q:[1]},{g:'cp',q:[2,1],theta:1.5708},{g:'h',q:[2]},{g:'swap',q:[0,2]}]},
+ vqc:{n:3,gates:[{g:'ry',q:[0],theta:.7},{g:'rz',q:[0],theta:1.1},{g:'ry',q:[1],theta:2.1},{g:'rz',q:[1],theta:.3},{g:'ry',q:[2],theta:1.4},{g:'rz',q:[2],theta:2.5},{g:'cz',q:[0,1]},{g:'cz',q:[1,2]}]}};setC(P[k])}
+$('#n').oninput=e=>{$('#nq').textContent=e.target.value;const c=cur()||{gates:[]};c.n=+e.target.value;$('#cj').value=JSON.stringify(c)};
+[['shots','shv'],['noise','nov'],['readout','rdv']].forEach(([a,b])=>$('#'+a).oninput=e=>{$('#'+b).textContent=e.target.value});
+$('#cj').value=JSON.stringify({n:3,gates:[{g:'h',q:[0]},{g:'cx',q:[0,1]},{g:'cx',q:[0,2]}]});
+let BE=[];fetch('/api/hardware').then(r=>r.json()).then(b=>{BE=b;$('#be').innerHTML=b.map(x=>`<option value="${x.id}" ${x.ok?'':'disabled'}>${esc(x.name)}${x.ok?'':' (not configured)'}</option>`).join('');be()});
+$('#be').onchange=be;function be(){const b=BE.find(x=>x.id===$('#be').value)||{};$('#benote').textContent=b.note||'';$('#cfl').style.display=b.id==='ibm'?'block':'none'}
+async function simulate(){const c=cur();$('#err').textContent='';if(!c){$('#err').textContent='Invalid JSON';return}
+ const r=await fetch('/api/simulate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({circuit:c,shots:+$('#shots').value,noise:+$('#noise').value,readout:+$('#readout').value,transpile:$('#tp').checked})});const j=await r.json();if(j.errors){$('#err').textContent=j.errors.join('; ');return}
+ const amps=Object.entries(j.amplitudes).slice(0,16).map(([k,[a,b]])=>`|${k}> ${a.toFixed(3)}${b>=0?'+':''}${b.toFixed(3)}i`).join('<br>');
+ $('#simout').innerHTML=`<div class="pane"><h4>Circuit${$('#tp').checked?' (transpiled)':''}</h4>${circuitSVG(j.circuit)}<div class="stat"><span>gates <b>${j.stats.gates}</b></span><span>depth <b>${j.stats.depth}</b></span><span>CNOTs <b>${j.stats.cnot_count}</b></span><span>SWAPs <b>${j.stats.swaps}</b></span></div></div>
+ <div class="pane"><h4>Exact probabilities</h4>${bars(j.probs,1)}<h4 style="margin-top:12px">Sampled counts (${$('#shots').value} shots, noise ${$('#noise').value})</h4>${bars(j.counts,+$('#shots').value)}</div>
+ <div class="pane"><h4>Qubit states</h4><div class="bloch">${j.bloch.map((b,i)=>bloch(b,i)).join('')}</div><div class="stat">${j.entropy.map((x,i)=>`<span>S(q${i}) <b>${x.toFixed(2)}</b></span>`).join('')}</div><h4>Amplitudes</h4><div style="font:12px ui-monospace">${amps}</div><h4 style="margin-top:10px">OpenQASM</h4><pre class="q">${esc(j.qasm)}</pre></div>`}
+async function runBackend(){const c=cur();if(!c)return;const b=$('#be').value;if(b==='local'){simulate();$('#hwout').innerHTML='';return}
+ $('#hwout').innerHTML='<p class="sub">Running...</p>';const r=await fetch('/api/hardware/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({circuit:c,backend:b,shots:+$('#shots').value,confirm:$('#cf').checked})});const j=await r.json();
+ if(j.error||j.errors){$('#hwout').innerHTML=`<p style="color:var(--bad)">${esc(j.error||j.errors.join('; '))}</p>`;return}
+ if(j.job_id){poll(j.job_id,j.device);return}
+ $('#hwout').innerHTML=`<h4>Result: ${esc(j.backend)}${j.real?'':' (emulation, not a real device)'}</h4>${bars(j.counts,+$('#shots').value)}${j.transpiled_stats?`<div class="stat"><span>after routing: CNOTs <b>${j.transpiled_stats.cnot_count}</b>, SWAPs <b>${j.transpiled_stats.swaps}</b></span></div>`:''}<div style="font-size:12px;color:var(--mut)">${esc(j.note||'')}</div>`}
+async function poll(id,dev){const j=await (await fetch('/api/hardware/job/'+id)).json();if(j.counts){$('#hwout').innerHTML=`<h4>Result: IBM ${esc(j.device)} (real hardware)</h4>${bars(j.counts,+$('#shots').value)}`;return}
+ $('#hwout').innerHTML=`<p class="sub">Job ${esc(id)} on ${esc(dev||j.device||'')}: ${esc(j.status||j.error)}</p>`;if(!j.error)setTimeout(()=>poll(id,dev),5000)}
+simulate();
+
+function extras(out,e){let h='';if(e.maths_checks&&e.maths_checks.length){h+='<div class="pane"><h4>Maths checks (computed, not generated)</h4>'+e.maths_checks.map(m=>`<div style="font-size:13px;margin:3px 0"><span class="badge ${m.ok?'ok':m.ok===false?'bad':''}">${m.ok?'verified':m.ok===false?'failed':'not checkable'}</span> ${esc(m.statement||'')} <small style="color:var(--mut)">${esc(m.method||m.error||'')}${m.max_rel_err!=null?', max error '+m.max_rel_err.toExponential(1):''}</small></div>`).join('')+'</div>'}
+ if(e.run_id)h+=`<div class="row" style="margin-top:8px"><a class="btn" href="/api/library/${e.run_id}/notebook" download>Export notebook</a></div>`;if(h)out.insertAdjacentHTML('beforeend',h)}
+function showTask(out,e){out.innerHTML='<div class="pane"><h4>Task finished</h4><p style="margin:0">'+esc(e.answer||'')+'</p></div>'+(e.circuit?'<div class="pane"><h4>Final circuit</h4>'+circuitSVG(e.circuit)+'</div>':'')}
+function bars(pr){const k=Object.entries(pr).filter(a=>a[1]>0.0005).sort((a,b)=>b[1]-a[1]).slice(0,16);return '<div>'+k.map(([s,v])=>`<div style="display:flex;gap:8px;align-items:center;font:12px ui-monospace,monospace;margin:2px 0"><span style="width:56px">|${s}&gt;</span><span style="flex:1;background:var(--panel2);height:12px;border-radius:3px"><span style="display:block;height:12px;width:${(v*100).toFixed(1)}%;background:var(--acc);border-radius:3px;transition:width .5s"></span></span><span style="width:48px;text-align:right">${(v*100).toFixed(1)}%</span></div>`).join('')+'</div>'}
+let TUT=null,tstep=0,ttimer=0;
+async function loadTut(){if($('#tutl').children.length)return;const l=await (await fetch('/api/tutorials')).json();$('#tutl').innerHTML=l.filter(x=>x.steps).map(x=>`<button class="btn" onclick="openTut('${x.id}')">${esc(x.title)}</button>`).join('')+'<button class="btn" onclick="go(\'opt\')">Reducing CNOT count</button>';openTut(l[0].id)}
+async function openTut(id){clearInterval(ttimer);TUT=await (await fetch('/api/tutorial/'+id)).json();tstep=0;drawTut()}
+function drawTut(){const st=TUT.steps[tstep],c=JSON.parse(JSON.stringify(st.circuit));const k=c.gates.length-st.added;c.gates.forEach((g,i)=>{g.hl=false});
+ $('#tutstage').innerHTML=`<div class="pane"><h4>${esc(TUT.title)}: step ${tstep+1} of ${TUT.steps.length}, ${esc(st.title)}</h4><p style="margin:0 0 10px;max-width:760px">${esc(st.text)}</p>${c.gates.length?circuitSVG(c):'<div style="color:var(--mut)">(no gates yet)</div>'}
+ <div class="grid2" style="margin-top:12px"><div><h4>Measurement probabilities</h4>${bars(st.probs)}</div><div><h4>Bloch vectors</h4><div class="row">${st.bloch.map((b,i)=>bloch(b,i)).join('')}</div></div></div>
+ <div class="row" style="margin-top:12px"><button class="btn" onclick="tstep=Math.max(0,tstep-1);drawTut()">Back</button><button class="btn pri" onclick="tNext()">Next</button><button class="btn" onclick="tPlay()">Auto-play</button><span class="sp"></span><span style="color:var(--mut)">${st.stats?`gates ${st.stats.gates}, depth ${st.stats.depth}, CNOTs ${st.stats.cnot_count}`:''}</span></div></div>`}
+function tNext(){if(tstep<TUT.steps.length-1){tstep++;drawTut();return true}return false}
+function tPlay(){clearInterval(ttimer);tstep=0;drawTut();ttimer=setInterval(()=>{if(!tNext())clearInterval(ttimer)},2600)}
+let OPT=null,ofr=0,otimer=0;
+async function loadOpt(){if($('#optd').children.length)return;const d=await (await fetch('/api/optimize/demos')).json();$('#optd').innerHTML=Object.entries(d).map(([k,v])=>`<option value="${k}">${k.replace(/_/g,' ')} (${v.cx} CNOTs)</option>`).join('')}
+async function runOpt(){$('#optsum').textContent='working...';const r=await fetch('/api/optimize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({demo:$('#optd').value})});OPT=await r.json();playOpt()}
+function playOpt(){if(!OPT)return;clearInterval(otimer);ofr=0;drawOpt();otimer=setInterval(()=>{if(ofr<OPT.frames.length-1){ofr++;drawOpt()}else clearInterval(otimer)},1100)}
+function drawOpt(){const f=OPT.frames[ofr],c=JSON.parse(JSON.stringify(f.circuit));(f.removed||[]).forEach(i=>{if(c.gates[i])c.gates[i].hl=true});const b=OPT.before.cx;const nx=OPT.frames[ofr+1];
+ $('#optstage').innerHTML=`<div class="pane"><div class="stat"><span>CNOTs <b style="font-size:22px;color:${f.cx<b?'var(--ok)':'inherit'}">${f.cx}</b> <small>(was ${b})</small></span><span>depth <b>${f.depth}</b></span><span>step <b>${ofr}/${OPT.frames.length-1}</b></span></div>
+ <div style="height:8px;background:var(--panel2);border-radius:4px;margin:10px 0"><div style="height:8px;width:${b?(f.cx/b*100):0}%;background:var(--ok);border-radius:4px;transition:width .6s"></div></div>
+ <p style="margin:0 0 8px">${esc(nx?'Next: '+nx.note+' (highlighted in red)':(ofr===0?'Original circuit, nothing to optimise.':'Done.'))}</p>${circuitSVG(c)}</div>`;
+ $('#optsum').innerHTML=ofr===OPT.frames.length-1?`CNOTs ${OPT.before.cx} to ${OPT.after.cx}; equivalent: <b style="color:${OPT.equivalent?'var(--ok)':'var(--bad)'}">${OPT.equivalent?'yes (fidelity '+OPT.fidelity+')':'NO'}</b>`:''}
+async function loadLib(){const r=await (await fetch('/api/library')).json();$('#libl').innerHTML=r.length?r.map(x=>`<div class="card" style="margin-bottom:8px;display:flex;gap:10px;align-items:center"><input type="checkbox" class="cmp" value="${x.id}"><span style="flex:1">${esc(x.title)}<small>${x.kind}, ${new Date(x.created*1000).toLocaleString()}</small></span><a class="btn" href="/api/library/${x.id}/notebook" download>Notebook</a></div>`).join(''):'<p class="sub">No saved runs yet.</p>'}
+async function cmpRuns(){const ids=$$('.cmp').filter(c=>c.checked).map(c=>c.value);if(ids.length<2){$('#cmpout').innerHTML='<p class="sub">Select at least two runs.</p>';return}const d=await (await fetch('/api/library/compare?ids='+ids.join(','))).json();
+ $('#cmpout').innerHTML='<div class="pane"><h4>Side by side</h4><div style="overflow:auto"><table style="border-collapse:collapse;font-size:13px"><tr><th style="text-align:left;padding:4px 10px"></th>'+d.runs.map(r=>`<th style="text-align:left;padding:4px 10px">${esc(r.title)}</th>`).join('')+'</tr>'+d.keys.map(k=>`<tr><td style="padding:4px 10px;color:var(--mut)">${esc(k)}</td>${d.runs.map(r=>`<td style="padding:4px 10px">${r.metrics[k]==null?'-':esc(typeof r.metrics[k]==='object'?JSON.stringify(r.metrics[k]):String(r.metrics[k]))}</td>`).join('')}</tr>`).join('')+'</table></div>'+(d.runs.some(r=>r.series&&r.series.length)?'<h4 style="margin-top:12px">Overlay</h4>'+chart(d.runs.filter(r=>r.series&&r.series.length).map(r=>({...r.series[0],label:r.title})),'','',560,260):'')+'</div>'}
+async function openRun(id){const j=await (await fetch('/api/runs/'+id)).json();const f=j.events.find(e=>e.step==='final');go('chat');$('#thread').innerHTML='';$('#hero').style.display='none';
+ const el=document.createElement('div');el.className='msg';el.innerHTML=`<div class="u">${esc(j.question)}</div><div class="trace" style="margin-top:12px">${j.events.filter(e=>e.step!=='final').map(e=>`<div class="tr"><span class="tm">${e.t}s</span><span class="ag">${esc(e.agent)}</span><span>${esc(summ(e))}</span></div>`).join('')}</div><div class="out"></div>`;$('#thread').appendChild(el);if(f)showResearch(el.querySelector('.out'),f)}
+</script></body></html>

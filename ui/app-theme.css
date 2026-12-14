@@ -1,0 +1,31 @@
+/* Ocean and lime colours shared with the landing page. Sizes and spacing are the app's original ones (no size overrides here). */
+:root{--bg:#f6fafb;--side:#edf5f6;--panel:#fff;--soft:#edf6f8;--soft2:#deedf0;--line:#dce9ed;--tx:#173c48;--mut:#607d89;--btn:#007e96;--btntx:#fff;--teal:#00899c;--tealbg:#dff3f3;--blue:#167fba;--bluebg:#e2f3fc;--gate:#e6f3f5;--gateb:#87bcc7;--bar:#008da3;--bar2:#b8dde3;--sh:0 2px 5px #153b4804,0 12px 34px #153b4808;--lime:#c8ed65}
+html[data-theme=dark]{--bg:#0b2028;--side:#0a1a22;--panel:#102b35;--soft:#15333e;--soft2:#204653;--line:#254650;--tx:#e2f3f5;--mut:#91b3bf;--btn:#bde86b;--btntx:#163829;--teal:#6ad7d7;--tealbg:#163e44;--blue:#7fc9e8;--bluebg:#153a4b;--gate:#224752;--gateb:#4f8999;--bar:#67ccda;--bar2:#284c59}
+aside{background:var(--side)}.brand i{background:var(--lime)}.brand i:after{border-color:#174b49}
+.newb{background:var(--btn);color:var(--btntx);border-color:transparent;border-radius:22px}
+.nav.on{background:var(--panel);color:var(--teal);box-shadow:0 2px 6px #143c4806;border:1px solid var(--line)}.nav svg{color:var(--teal)}
+.acct{background:var(--panel);border:1px solid var(--line)}.av{background:var(--lime);color:#244932}
+.hero h1{color:var(--tx)}.hero p{color:var(--mut)}#v-home{background:radial-gradient(ellipse at 50% 25%,#d9f1f480,transparent 62%)}
+html[data-theme=dark] #v-home{background:radial-gradient(ellipse at 50% 25%,#15445280,transparent 62%)}
+.box{background:var(--panel);border-color:var(--gateb);box-shadow:var(--sh)}.box:focus-within{border-color:var(--teal);box-shadow:0 0 0 3px #00859b14}
+.send{background:var(--lime);color:#1b493c}.send[disabled]{background:var(--soft2);color:var(--mut);opacity:.65}
+.sc{background:var(--panel);border-color:var(--line)}.sc:first-child{border-top:3px solid #77c6d2}.sc:nth-child(2){border-top:3px solid #c3df79}.sc:nth-child(3){border-top:3px solid #ecc58b}
+.hint a{color:var(--teal)}.ph,.thead{background:var(--panel)}.btn.pri{border-radius:18px}.togg{background:var(--soft)}.togg button.on{background:var(--btn);color:var(--btntx)}
+.rtabs a.on,.tabs a.on,.ltabs a.on{color:var(--teal);border-bottom-color:var(--teal)}.ub{background:var(--tealbg);border:1px solid var(--line)}
+.field input:focus,.field select:focus{border-color:var(--teal)}.simout{background:var(--panel);border:1px solid var(--line)}.badge{color:var(--teal);background:var(--tealbg)}
+
+/* Buttons: lift + soft shadow on hover, a travelling lime/teal outline on hover, a clear ring for keyboard focus, press feedback. */
+@property --ang{syntax:'<angle>';initial-value:0deg;inherits:false}
+@keyframes spinang{to{--ang:360deg}}
+.btn,.newb,.chip,.send,.sc,.gchip,.sug button,.togg button,.seg button,.menu .row,.cards .sc,.ib{position:relative;transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .2s,border-color .2s,background .2s,color .2s,filter .2s}
+.btn:hover,.newb:hover,.chip:hover,.send:not([disabled]):hover,.sc:hover,.gchip:hover,.sug button:hover,.ib:hover{transform:translateY(-1px);box-shadow:0 6px 16px #0d3c4a14}
+.btn:hover,.chip:hover,.sug button:hover,.gchip:hover{border-color:var(--teal);background:var(--soft)}
+.newb:hover{filter:brightness(1.08)}.send:not([disabled]):hover{box-shadow:0 6px 16px #8fc13a55}
+.togg button:hover:not(.on),.seg button:hover:not(.on),.menu .row:hover{background:var(--soft2)}
+.btn:active,.newb:active,.chip:active,.send:active,.sc:active,.gchip:active,.sug button:active{transform:translateY(0) scale(.97);box-shadow:none}
+.btn::before,.newb::before,.chip::before,.send::before,.sc::before,.gchip::before,.sug button::before{content:"";position:absolute;inset:-1.5px;border-radius:inherit;padding:1.5px;pointer-events:none;opacity:0;transition:opacity .25s;
+ background:conic-gradient(from var(--ang),transparent 0 55%,var(--teal) 72%,var(--lime) 88%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:spinang 2.4s linear infinite}
+.btn:hover::before,.newb:hover::before,.chip:hover::before,.send:not([disabled]):hover::before,.sc:hover::before,.gchip:hover::before,.sug button:hover::before,.btn:focus-visible::before,.sc:focus-visible::before{opacity:1}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px;border-radius:8px}
+.btn.pri,.newb{background:var(--btn);color:var(--btntx);border-color:transparent}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}

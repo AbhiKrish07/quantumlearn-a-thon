@@ -1,0 +1,18 @@
+[
+ {
+  "spec": "groq:qwen/qwen3.8-27b",
+  "n": 40,
+  "accuracy": 0.55,
+  "by_task": {
+   "circuit": "12/22",
+   "spec": "9/16",
+   "exp": "1/2"
+  },
+  "errors": 15,
+  "error_sample": [
+   "https://api.groq.com/openai/v1/chat/completions still 429 after 4 tries"
+  ],
+  "avg_latency": 15.18,
+  "wall": 161.8
+ }
+]

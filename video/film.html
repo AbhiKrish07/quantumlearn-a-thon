@@ -1,0 +1,98 @@
+<!doctype html><meta charset=utf-8><title>Qubit Research film</title>
+<style>
+*{box-sizing:border-box;margin:0}html,body{width:1920px;height:1080px;overflow:hidden;background:#f5f5f2;font-family:Inter,-apple-system,"Helvetica Neue",sans-serif;color:#0e0e10}
+#cam{position:absolute;inset:0;transform-origin:50% 50%}.sc{position:absolute;inset:0}
+.abs{position:absolute}.mask{display:inline-block;overflow:hidden;vertical-align:bottom;padding-bottom:.12em}.mask>i{display:inline-block;font-style:normal}
+.card{position:absolute;background:#fff;border:2px solid #e4e4e0;border-radius:28px;box-shadow:0 20px 60px rgba(0,0,0,.06)}
+.chip{display:inline-block;border-radius:99px;padding:8px 20px;font-size:26px;font-weight:600;margin-right:10px}
+.ok{background:#e6f4ea;color:#17692e}.am{background:#fdf1d8;color:#8a5a00}.gr{background:#eee;color:#555}.bd{background:#fde8e8;color:#a21f1f}
+.mono{font-family:"SF Mono",Menlo,monospace}
+#flood{position:absolute;border-radius:50%;background:#cdf24f;z-index:50}
+#dot{position:absolute;width:44px;height:44px;border-radius:50%;background:#0e0e10;z-index:60;margin:-22px 0 0 -22px}
+.glow{position:absolute;border-radius:60px;filter:blur(40px);background:conic-gradient(#ff5fa2,#ff6a2a,#cdf24f,#37d6e8,#8a5cff,#ff5fa2)}
+</style>
+<div id=cam><div id=stage></div></div><div id=flood></div><div id=dot></div>
+<script src=data.js></script>
+<script>
+const cl=x=>Math.max(0,Math.min(1,x)),eo=x=>1-Math.pow(1-cl(x),3),eio=x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2},sp=x=>{x=Math.max(0,x);return x>=1.5?1:1-Math.exp(-7*x)*Math.cos(10*x)};
+const P=(u,a,b)=>cl((u-a)/(b-a));
+const rise=(txt,u,a,sz,col,w)=>`<span class=mask style="font-size:${sz}px;font-weight:${w||700};color:${col||'#0e0e10'}"><i style="transform:translateY(${(1-eo(P(u,a,a+.55)))*115}%)">${txt}</i></span>`;
+const words=(txt,u,a,sz,col,step,w)=>txt.split(' ').map((x,i)=>rise(x,u,a+i*(step||.09),sz,col,w)).join('<span style="display:inline-block;width:'+Math.round(sz*.28)+'px"></span>');
+const type=(s,u,a,cps)=>s.slice(0,Math.floor(Math.max(0,u-a)*cps));
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const D=window.D,R=D.research;
+const verd={supported:['ok','Supported'],partially_supported:['am','Partly supported'],contradicted:['bd','Contradicted'],unverifiable:['gr','Unverifiable'],needs_source:['gr','Needs source']};
+const strip=s=>s.replace(/\$[^$]*\$/g,'').replace(/\s*\[\d+(?:,\s*\d+)*\]/g,'');
+const mark=`<svg width=64 height=64 viewBox="0 0 64 64"><rect width=64 height=64 rx=18 fill="#0e0e10"/><circle cx=32 cy=32 r=15 fill=none stroke="#fff" stroke-width=5 /><circle cx=44 cy=44 r=6 fill="#cdf24f"/></svg>`;
+const Q=u=>`<div class=abs style="left:60px;top:44px;display:flex;align-items:center;gap:16px;font-size:30px;font-weight:700;opacity:${eo(P(u,0,.6))}">${mark.replace(/64/g,'44')}Qubit Research</div>`;
+
+/* ---- scenes ---- */
+const S=[];
+S.push({d:6,dot:[960,540],html:u=>{const q=type(R.question,u,2.4,17);
+ return `<div class=abs style="left:160px;top:250px;line-height:1.05">${words('Quantum research is hard to trust.',u,.1,104,'#0e0e10',.16)}</div>
+ <div class=abs style="left:160px;top:520px;font-size:40px;color:#76767e">${rise('Papers you cannot verify. Maths you cannot check.',u,1.1,40,'#76767e',500)}</div>
+ <div class=abs style="left:${960-690+(1-eio(P(u,1.8,2.4)))*0}px;top:${760+(1-eo(P(u,1.7,2.3)))*200}px;width:1380px;height:150px;opacity:${eo(P(u,1.7,2.1))}"><div class=abs style="inset:-10px;border-radius:60px;overflow:hidden;filter:blur(14px)"><div class=glow style="left:50%;top:50%;width:2200px;height:2200px;margin:-1100px;border-radius:0;filter:none;transform:rotate(${u*120}deg)"></div></div>
+  <div class=abs style="inset:0;background:#fff;border-radius:48px;padding:48px 60px;font-size:46px;color:#0e0e10"><span style="color:#9a9aa2">Ask anything about quantum research…</span><span style="display:inline-block;width:3px;height:48px;background:#0e0e10;vertical-align:middle;opacity:${Math.floor(u*2)%2}"></span></div></div>`}});
+S.push({d:10,dot:[960,200],html:u=>{const ans=strip(R.takeaway),n=Math.floor(u*60);
+ return Q(u)+`<div class=abs style="left:160px;top:120px;font-size:34px;color:#76767e">${rise(R.question,u,.1,34,'#76767e',500)}</div>
+ <div class=card style="left:160px;top:200px;width:1100px;height:420px;padding:44px 50px;transform:scale(${.94+.06*sp(P(u,0,.7))});opacity:${eo(P(u,0,.3))}"><div style="font-size:42px;line-height:1.4;font-weight:500">${esc(ans.slice(0,n))}</div></div>
+ <div class=card style="left:1320px;top:200px;width:440px;height:420px;padding:36px;opacity:${eo(P(u,1,1.4))}"><div style="font-size:26px;color:#76767e;margin-bottom:14px">Sources</div>${R.sources.slice(0,4).map((s,i)=>`<div style="font-size:26px;line-height:1.3;margin-bottom:16px;transform:translateY(${(1-eo(P(u,1.2+i*.3,1.7+i*.3)))*30}px);opacity:${eo(P(u,1.2+i*.3,1.6+i*.3))}"><b>[${s.n}]</b> ${esc(s.title.slice(0,46))}…</div>`).join('')}</div>
+ <div class=abs style="left:160px;top:680px;opacity:${eo(P(u,4,4.5))};transform:scale(${.8+.2*sp(P(u,4,4.7))});transform-origin:left"><span class="chip ok">✓ Citations verified</span><span class="chip ok">sin²θ + cos²θ = 1 ✓ proved symbolically</span></div>
+ <div class=abs style="left:160px;top:790px;font-size:54px;font-weight:700">${words('Every claim points to a paper.',u,5.5,54,'#0e0e10',.1)}</div>`}});
+S.push({d:8,dot:[960,540],html:u=>{const steps=['Plan the research','Search arXiv, OpenAlex and the web','Read abstracts, extract quotes','Explain the maths and check it','Verify every citation','Check its own answer'];
+ const st=D.research.sources.length;
+ return Q(u)+`<div class=abs style="left:160px;top:140px">${words('Watch the agent work.',u,.1,86,'#0e0e10',.14)}</div>`+steps.map((s,i)=>{const a=.9+i*.75,p=eo(P(u,a,a+.4));return `<div class=card style="left:160px;top:${300+i*105}px;width:1000px;height:86px;padding:20px 34px;font-size:34px;opacity:${p};transform:translateX(${(1-p)*-80}px)"><span style="color:#17692e;font-weight:700;margin-right:18px">${u>a+.9?'✓':'•'}</span>${s}</div>`}).join('')+
+ `<div class=card style="left:1260px;top:300px;width:500px;height:300px;padding:40px;opacity:${eo(P(u,5.6,6.1))};transform:scale(${.9+.1*sp(P(u,5.6,6.3))})"><div style="font-size:26px;color:#76767e">Self-check</div><div style="font-size:84px;font-weight:700;margin:10px 0">${st} papers</div><div style="font-size:30px;line-height:1.35">retrieved. Claims are compared with them, and anything not covered is flagged.</div></div>`}});
+S.push({d:13,dot:[500,520],html:u=>{const c=D.sim.circuit,G=c.gates,x0=240,gw=150;
+ const wires=[0,1,2].map(i=>`<div class=abs style="left:${x0-80}px;top:${360+i*110}px;width:${1000}px;height:3px;background:#d8d8d4"></div><div class=abs style="left:${x0-170}px;top:${338+i*110}px;font-size:34px;color:#76767e" class=mono>q${i}</div>`).join('');
+ const gates=G.map((g,i)=>{const a=1+i*1.1,p=sp(P(u,a,a+.6));const x=x0+i*gw+60;if(g.g==='h')return `<div class=abs style="left:${x}px;top:${340+g.q[0]*110}px;width:62px;height:62px;border-radius:14px;background:#0e0e10;color:#fff;font-size:30px;font-weight:700;display:grid;place-items:center;transform:scale(${p})">H</div>`;
+  const a0=g.q[0],b0=g.q[1];return `<div class=abs style="left:${x+30}px;top:${370+a0*110}px;width:3px;height:${(b0-a0)*110*eo(P(u,a,a+.5))}px;background:#0e0e10"></div><div class=abs style="left:${x+20}px;top:${360+a0*110}px;width:22px;height:22px;border-radius:50%;background:#0e0e10;transform:scale(${p})"></div><div class=abs style="left:${x}px;top:${340+b0*110}px;width:62px;height:62px;border-radius:50%;border:4px solid #0e0e10;display:grid;place-items:center;font-size:44px;transform:scale(${p})">+</div>`}).join('');
+ const cnt=D.sim.counts,top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,2),tot=Object.values(cnt).reduce((a,b)=>a+b,0);
+ const bars=top.map(([k,v],i)=>`<div class=abs style="left:1140px;top:${380+i*130}px"><div style="font-size:30px;margin-bottom:8px" class=mono>|${k}⟩ ${(100*v/tot).toFixed(0)}%</div><div style="height:50px;width:${620*v/tot*eo(P(u,4.6+i*.2,5.6))}px;background:#0e0e10;border-radius:10px"></div></div>`).join('');
+ const L=D.lab,lab=`<div class=card style="left:1140px;top:700px;width:620px;height:230px;padding:30px 36px;opacity:${eo(P(u,8,8.5))};transform:translateY(${(1-eo(P(u,8,8.7)))*60}px)"><div style="font-size:26px;color:#76767e">Qiskit lab · linear chip</div><div style="font-size:34px;margin-top:10px;line-height:1.5">Routing added <b>${L.comparison.routing_swaps_inserted}</b> SWAPs<br>Refined circuit depth <b>−${L.comparison.depth_reduction}</b></div></div>`;
+ return Q(u)+`<div class=abs style="left:160px;top:130px">${words('Reproduce it. Build, then run.',u,.1,80,'#0e0e10',.12)}</div>${wires}${gates}${bars}<div class=abs style="left:160px;top:760px;font-size:36px;color:#76767e;opacity:${eo(P(u,5.8,6.3))}">Probabilities, state, Bloch spheres, 3D circuit view</div>
+ <div class=abs style="left:160px;top:830px;opacity:${eo(P(u,6.3,6.8))}"><span class="chip gr">Build</span><span class="chip gr">Describe</span><span class="chip gr">Tutorials</span><span class="chip gr">Optimizer</span></div>${lab}
+ <div class=abs style="left:1140px;top:290px;font-size:26px;color:#76767e;opacity:${eo(P(u,4.4,4.8))}">Ideal result, 1024 shots</div>`}});
+S.push({d:8,dot:[960,540],html:u=>{const s=D.advantage.series,sm=D.advantage.summary,W=1200,H=520,x0=260,y0=300;
+ const mx=Math.max(...s[0].y),pts=(ser,p)=>ser.x.map((x,i)=>[x0+(x-2)/6*W*1,y0+H-(ser.y[i]/mx)*H]).slice(0,Math.max(1,Math.floor(p*ser.x.length)+1));
+ const path=(pp)=>pp.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+ return Q(u)+`<div class=abs style="left:160px;top:130px">${words('Measure the advantage. Don’t quote it.',u,.1,76,'#0e0e10',.1)}</div>
+ <svg class=abs width=1920 height=1080 style="left:0;top:0"><line x1=${x0} y1=${y0+H} x2=${x0+W} y2=${y0+H} stroke="#d8d8d4" stroke-width=3 /><path d="${path(pts(s[0],eio(P(u,1,5))))}" stroke="#ff6a2a" stroke-width=8 fill=none stroke-linecap=round /><path d="${path(pts(s[1],eio(P(u,1.4,5.4))))}" stroke="#0e0e10" stroke-width=8 fill=none stroke-linecap=round /></svg>
+ <div class=abs style="left:${x0}px;top:${y0+H+14}px;font-size:28px;color:#76767e">${D.advantage.xlabel||'qubits'} 2 … ${sm.n_max}</div>
+ <div class=abs style="left:1500px;top:330px;font-size:30px;line-height:1.7;opacity:${eo(P(u,5,5.5))}"><span style="color:#ff6a2a">●</span> classical: slope <b>${sm.classical_scaling_exponent}</b><br><span>●</span> Grover: slope <b>${sm.quantum_scaling_exponent}</b></div>
+ <div class=abs style="left:160px;top:900px;font-size:48px;font-weight:700;opacity:${eo(P(u,5.6,6.2))};transform:translateY(${(1-eo(P(u,5.6,6.4)))*40}px)">${sm.speedup_at_max_n}× fewer queries at ${sm.n_max} qubits, in oracle queries on ideal hardware.</div>`}});
+S.push({d:10,dot:[960,540],html:u=>{const rv=D.review,F=rv.findings.slice(0,4),c=rv.counts;
+ return Q(u)+`<div class=abs style="left:160px;top:120px">${words('Review a draft against real papers.',u,.1,76,'#0e0e10',.1)}</div><div class=abs style="left:160px;top:230px;font-size:30px;color:#76767e;opacity:${eo(P(u,.8,1.2))}">${esc(rv.title)}</div>`+
+ F.map((f,i)=>{const a=1.4+i*1.2,v=verd[f.verdict]||verd.unverifiable;return `<div class=card style="left:160px;top:${310+i*150}px;width:1260px;height:128px;padding:20px 30px;opacity:${eo(P(u,a,a+.4))};transform:translateX(${(1-eo(P(u,a,a+.6)))*120}px)"><div style="font-size:28px;line-height:1.3;height:66px;overflow:hidden">${esc(f.text.slice(0,110))}</div><span class="chip ${v[0]}" style="margin-top:2px;font-size:22px;padding:5px 16px">${v[1]}</span><span style="font-size:22px;color:#76767e">page ${f.page} · ${esc(f.section||'')}</span></div>`}).join('')+
+ `<div class=card style="left:1480px;top:310px;width:300px;height:590px;padding:30px;opacity:${eo(P(u,6.4,6.9))};transform:scale(${.9+.1*sp(P(u,6.4,7.1))})"><div style="font-size:24px;color:#76767e">Verdicts</div>${Object.entries(c).filter(([k,v])=>v).map(([k,v])=>`<div style="margin-top:18px"><span class="chip ${verd[k][0]}" style="font-size:20px;padding:4px 14px">${verd[k][1]}</span><b style="font-size:46px;margin-left:6px">${v}</b></div>`).join('')}<div style="margin-top:34px;font-size:24px;color:#76767e">Revised PDF export</div></div>`}});
+S.push({d:10,dot:[1300,540],html:u=>{const p=sp(P(u,.5,1.4)),name=u>3.4?'Grover study notes':'How does Grover search…',nt=type('Grover study notes',u,3.4,14);
+ return Q(u)+`<div class=abs style="left:160px;top:120px">${words('A workspace, not a chat box.',u,.1,76,'#0e0e10',.1)}</div>
+ <div class=card style="left:160px;top:270px;width:560px;height:680px;padding:34px;transform:scale(${.95+.05*p})"><div style="font-size:24px;color:#76767e">Chats</div><div style="margin-top:20px;padding:16px 20px;border-radius:16px;background:#f0f0ec;font-size:30px;position:relative">${u>2.6?`<span style="border-bottom:3px solid #0e0e10">${esc(nt||'')}</span>`:esc(name)}<span class=abs style="right:18px;font-size:22px;color:#76767e">${u>2?'rename':''}</span></div><div style="margin-top:22px;font-size:26px;color:#76767e;line-height:1.5">Slash commands: /research /simulate /review /demo</div></div>
+ <div class=card style="left:${1920-1100*eo(P(u,4.2,5.2))}px;top:270px;width:1000px;height:680px;padding:0;overflow:hidden"><div style="padding:22px 30px;border-bottom:2px solid #e4e4e0;font-size:26px"><b>Simulator</b> &nbsp; <span style="color:#76767e">Review &nbsp; Report</span></div>
+  <div style="padding:34px">${[0,1,2].map(i=>`<div style="height:3px;background:#d8d8d4;margin:70px 0;width:${eo(P(u,5,6.2))*100}%"></div>`).join('')}</div></div>
+ <div class=abs style="left:160px;top:980px;font-size:34px;opacity:${eo(P(u,7.4,7.9))}"><span class="chip ok">Share link</span>read-only, created only when you click Share</div>`}});
+S.push({d:10,dot:[960,540],html:u=>{const b=D.bench,t=D.train;
+ const num=(v,a,suf,u0)=>`<span>${(v*eo(P(u,u0,u0+1.1))).toFixed(a)}${suf}</span>`;
+ return Q(u)+`<div class=abs style="left:160px;top:120px">${words('Measured, not claimed.',u,.1,86,'#0e0e10',.12)}</div>
+ <div class=card style="left:160px;top:320px;width:520px;height:360px;padding:36px"><div style="font-size:26px;color:#76767e">Benchmark coverage</div><div style="font-size:120px;font-weight:700;margin-top:20px">${num(b.coverage*100,0,'%',1)}</div><div style="font-size:24px;color:#76767e">${b.done} of ${b.total} cases</div></div>
+ <div class=card style="left:720px;top:320px;width:520px;height:360px;padding:36px"><div style="font-size:26px;color:#76767e">Citations valid</div><div style="font-size:120px;font-weight:700;margin-top:20px">${b.cite_valid.split('/')[0]}<span style="font-size:60px;color:#76767e">/${b.cite_valid.split('/')[1]}</span></div></div>
+ <div class=card style="left:1280px;top:320px;width:480px;height:360px;padding:36px"><div style="font-size:26px;color:#76767e">Fine-tuned planner</div><div style="font-size:100px;font-weight:700;margin-top:30px">${num(t.before*100,0,'',1.6)}<span style="color:#76767e;font-size:60px"> → </span>${num(t.after*100,0,'%',1.6)}</div><div style="font-size:22px;color:#76767e">${t.n} held-out examples</div></div>
+ <div class=abs style="left:160px;top:760px;font-size:34px;color:#76767e;opacity:${eo(P(u,3.4,3.9))};max-width:1500px;line-height:1.5">Scores come from a script anyone can rerun. The ones that do not look good are shown as they are.</div>`}});
+S.push({d:8,dot:[960,470],end:true,html:u=>`<div class=abs style="left:0;top:0;width:1920px;height:1080px;background:#0e0e10"></div><div class=abs style="left:960px;top:400px;transform:translate(-50%,-50%) scale(${1.4*sp(P(u,.2,1))})">${mark.replace(/64/g,'120')}</div>
+ <div class=abs style="left:0;width:1920px;text-align:center;top:500px;font-family:Georgia,'Times New Roman',serif">${rise('Qubit Research',u,.8,120,'#fff',400)}</div>
+ <div class=abs style="left:0;width:1920px;text-align:center;top:680px">${words('Research you can check.',u,1.8,52,'#cdf24f',.12,500)}</div>`});
+let starts=[],acc=0;const recomp=()=>{starts=[];acc=0;S.forEach(s=>{starts.push(acc);acc+=s.d});window.DUR=acc;window.ST=starts};recomp();window.setDur=ds=>{ds.forEach((d,i)=>{if(d)S[i].d=d});recomp()};
+const stage=document.getElementById('stage'),cam=document.getElementById('cam'),fl=document.getElementById('flood'),dot=document.getElementById('dot');
+window.seek=function(t){t=Math.min(t,acc-.001);let i=starts.findIndex((s,k)=>t>=s&&(k==S.length-1||t<starts[k+1]));const sc=S[i],u=t-starts[i];
+ stage.innerHTML=`<div class=sc>${sc.html(u)}</div>`;
+ cam.style.transform=`scale(${1+.04*P(u,0,sc.d)})`;
+ // flood: grows over the last .35s of a scene from its dot, shrinks to the next scene's dot over its first .35s
+ let r=0,cx=sc.dot[0],cy=sc.dot[1],last=i===S.length-1,rt=(i>0&&!S[i].end)?1-eo(P(u,0,.4)):0,rt2=(!last&&!S[i+1].end&&i<S.length-1)?eo(P(u,sc.d-.4,sc.d)):0;
+ if(rt>0){r=rt*2400;} if(rt2>0){r=rt2*2400;}
+ fl.style.cssText=`left:${cx-r}px;top:${cy-r}px;width:${2*r}px;height:${2*r}px;display:${r>1?'block':'none'}`;
+ const dp=sc.end?0:(r>1?0:1);dot.style.cssText=`left:${cx}px;top:${cy}px;opacity:${eo(P(u,0,.6))};display:${i===0?'block':'none'};transform:scale(${i===0?1+3*eo(P(u,1.5,1.9)):1})`;
+ if(i===0)dot.style.display=u>1.9?'none':'block';
+ if(window.NOFLOOD)fl.style.display='none';
+};
+seek(0);
+</script>

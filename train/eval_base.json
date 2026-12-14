@@ -1,0 +1,12 @@
+{
+ "model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "adapter": null,
+ "n": 40,
+ "accuracy": 0.2,
+ "by_task": {
+  "circuit": "2/22 (bad_json 6)",
+  "spec": "5/16 (bad_json 0)",
+  "exp": "1/2 (bad_json 0)"
+ },
+ "sec_per_call": 16.02
+}

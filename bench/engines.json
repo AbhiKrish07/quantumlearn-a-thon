@@ -1,0 +1,76 @@
+[
+ {
+  "spec": "groq:openai/gpt-oss-20b",
+  "ttft_p50": 0.64,
+  "total_p50": 0.66,
+  "tok_per_s": 192,
+  "json_valid": "3/3",
+  "conc6_wall": 0.9,
+  "conc6_ok": "6/6",
+  "conc6_err": null
+ },
+ {
+  "spec": "groq:openai/gpt-oss-120b",
+  "ttft_p50": 0.6,
+  "total_p50": 0.8,
+  "tok_per_s": 308,
+  "json_valid": "3/3",
+  "conc6_wall": 1.1,
+  "conc6_ok": "6/6",
+  "conc6_err": null
+ },
+ {
+  "spec": "groq:qwen/qwen3.8-27b",
+  "ttft_p50": 0.24,
+  "total_p50": 0.44,
+  "tok_per_s": 364,
+  "json_valid": "3/3",
+  "conc6_wall": 0.6,
+  "conc6_ok": "6/6",
+  "conc6_err": null
+ },
+ {
+  "spec": "gemini:gemini-2.5-flash-lite",
+  "err": "LLMError: gemini stream 404"
+ },
+ {
+  "spec": "gemini:gemini-2.5-flash",
+  "ttft_p50": 0.7,
+  "total_p50": 0.98,
+  "tok_per_s": 337,
+  "json_valid": "3/3",
+  "conc6_wall": 1.4,
+  "conc6_ok": "6/6",
+  "conc6_err": null
+ },
+ {
+  "spec": "gemini:gemini-3.1-flash-lite",
+  "ttft_p50": 2.99,
+  "total_p50": 3.26,
+  "tok_per_s": 385,
+  "json_valid": "3/3",
+  "conc6_wall": 3.9,
+  "conc6_ok": "6/6",
+  "conc6_err": null
+ },
+ {
+  "spec": "gemini:gemini-3.5-flash-lite",
+  "ttft_p50": 1.92,
+  "total_p50": 1.96,
+  "tok_per_s": 160,
+  "json_valid": "2/3",
+  "conc6_wall": 2.1,
+  "conc6_ok": "1/6",
+  "conc6_err": "LLMError: gemini stream 429"
+ },
+ {
+  "spec": "gemini:gemini-3.8-flash",
+  "ttft_p50": 13.15,
+  "total_p50": 14.34,
+  "tok_per_s": 60,
+  "json_valid": "2/3",
+  "conc6_wall": 25.3,
+  "conc6_ok": "3/6",
+  "conc6_err": "LLMError: gemini stream 429"
+ }
+]
