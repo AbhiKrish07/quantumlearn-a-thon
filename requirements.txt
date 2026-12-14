@@ -9,3 +9,7 @@ qiskit-aer>=0.15
 pdfplumber>=0.11
 reportlab>=4.0,<4.3   # 4.3+ needs Python 3.10
 eval_type_backport    # only needed on Python 3.9 (pydantic models in lab.py)
+sympy
+beautifulsoup4
+requests
+pymupdf
