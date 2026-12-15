@@ -4,6 +4,7 @@ import math, numpy as np
 import sim, algorithms as A
 
 CATALOG = {
+    "trainability_depth": dict(desc="QML trainability: paired local/global cost gradient variance across circuit depths, with seeded initializations and bootstrap intervals", params=dict(n=3, depths=[1, 2, 4, 6], samples=24, seed=17), tests="gradient_depth_comparison"),
     "grover_curve": dict(desc="Grover search: success probability vs number of iterations", params=dict(n=3, marked="101"), tests="optimal_iterations"),
     "barren_plateau": dict(desc="Variance of a cost-function gradient vs qubit count for random hardware-efficient circuits; cost='global' (Z on all qubits) or 'local' (Z on qubit 0)",
                            params=dict(ns=[2, 3, 4, 5, 6], layers=6, samples=40, cost="global"), tests="exponential_decay"),
@@ -37,6 +38,29 @@ def _cost_grad(n, layers, th, cost, i):
         psi = sim.statevector(A.vqc(n, layers, t)); return sim.pauli_expect(psi, ("Z" * n) if cost == "global" else "Z" + "I" * (n - 1), n)
     a, b = th.copy(), th.copy(); a[i] += math.pi / 2; b[i] -= math.pi / 2
     return (f(a) - f(b)) / 2
+
+def trainability_depth(n=3, depths=(1, 2, 4, 6), samples=24, seed=17, **_):
+    """Small, reproducible paired experiment; no claim of quantum advantage."""
+    if type(n) is not int or not 2 <= n <= 6: raise ValueError("n must be an integer from 2 to 6")
+    if type(samples) is not int or not 4 <= samples <= 64: raise ValueError("samples must be 4..64")
+    if not isinstance(depths, (list, tuple)) or not 1 <= len(depths) <= 8 or any(type(d) is not int or not 1 <= d <= 8 for d in depths): raise ValueError("depths must contain 1..8 integers, each from 1 to 8")
+    if type(seed) is not int or not 0 <= seed <= 2**32-1: raise ValueError("seed must be a 32-bit nonnegative integer")
+    depths = sorted(set(depths)); rng = np.random.default_rng(seed)
+    bootstrap = np.random.default_rng(seed + 1)
+    rows, series = [], []
+    for depth in depths:
+        theta = rng.uniform(0, 2 * math.pi, (samples, A.n_params(n, depth)))
+        for cost in ("local", "global"):
+            gradients = np.array([_cost_grad(n, depth, t, cost, 0) for t in theta])
+            boot = np.var(gradients[bootstrap.integers(0, samples, size=(200, samples))], axis=1, ddof=1)
+            low, high = np.quantile(boot, [.025, .975])
+            rows.append(dict(depth=depth, cost=cost, variance=float(np.var(gradients, ddof=1)), ci95=[float(low), float(high)], mean_absolute_gradient=float(np.mean(abs(gradients))), gradients=gradients.tolist()))
+    for cost in ("local", "global"):
+        selected = [r for r in rows if r["cost"] == cost]
+        series.append(dict(name=f"{cost} cost gradient variance", x=depths, y=[r["variance"] for r in selected], lower=[r["ci95"][0] for r in selected], upper=[r["ci95"][1] for r in selected]))
+    return dict(series=series, measurements=rows, seed=seed, xlabel="ansatz layers", ylabel="gradient variance",
+                summary=dict(n=n, depths=depths, samples=samples, seed=seed, method="parameter-shift derivative of the first RY parameter; paired initializations; sample variance; 200 percentile-bootstrap resamples",
+                             note="Small ideal simulations compare trainability of local Z0 and global Z-product costs. Finite depth samples do not prove a barren plateau or quantum advantage; bootstrap intervals are approximate."))
 
 def barren_plateau(ns=(2, 3, 4, 5, 6), layers=6, samples=40, cost="global", **_):
     rng = np.random.default_rng(1); xs, ys, errs = [], [], []
@@ -109,8 +133,21 @@ def simulation_cost(nmin=8, nmax=20, layers=4, **_):
                 summary=dict(time_growth_per_added_qubit=round(rate, 2), ms_at_nmax=round(ms[-1], 1), extrapolated_hours_at_30_qubits=round(ms[-1] * rate ** (30 - ns[-1]) / 3.6e6, 1) if ns[-1] < 30 else None, note="measured on this machine with a numpy statevector; cost multiplies by the factor above for every added qubit (memory exactly doubles), so classical simulation is exponential while a quantum device needs one more qubit"),
                 xlabel="qubits n", ylabel="milliseconds")
 
-RUN = dict(grover_vs_classical=grover_vs_classical, state_memory=state_memory, simulation_cost=simulation_cost, grover_curve=grover_curve, barren_plateau=barren_plateau, vqe=vqe, noise_sweep=noise_sweep)
+RUN = dict(trainability_depth=trainability_depth, grover_vs_classical=grover_vs_classical, state_memory=state_memory, simulation_cost=simulation_cost, grover_curve=grover_curve, barren_plateau=barren_plateau, vqe=vqe, noise_sweep=noise_sweep)
 
 def run(kind, params=None):
     if kind not in RUN: raise ValueError(f"unknown experiment '{kind}'. choose from {list(RUN)}")
-    p = _p(kind, params); out = RUN[kind](**p); out.update(kind=kind, params=p); return out
+    p = _p(kind, params)
+    ranges = {"n": (1, 8), "layers": (1, 10), "samples": (4, 100), "steps": (1, 120), "trials": (1, 2000), "nmin": (2, 20), "nmax": (2, 60 if kind == "state_memory" else 20 if kind == "simulation_cost" else 8)}
+    for name, (low, high) in ranges.items():
+        if name in p and (type(p[name]) is not int or not low <= p[name] <= high): raise ValueError(f"{name} must be an integer from {low} to {high}")
+    if "ns" in p and (not isinstance(p["ns"], (list, tuple)) or not 2 <= len(p["ns"]) <= 8 or any(type(n) is not int or not 2 <= n <= 8 for n in p["ns"]) or len(set(p["ns"])) < 2): raise ValueError("ns must contain 2..8 qubit counts from 2 to 8, with at least two different counts")
+    if "noises" in p and (not isinstance(p["noises"], (list, tuple)) or not 1 <= len(p["noises"]) <= 20 or any(type(x) not in (int, float) or not math.isfinite(x) or not 0 <= x <= .5 for x in p["noises"])): raise ValueError("noises must contain 1..20 finite rates from 0 to 0.5")
+    if "cost" in p and p["cost"] not in ("local", "global"): raise ValueError("cost must be local or global")
+    if "g" in p and (type(p["g"]) not in (int, float) or not math.isfinite(p["g"]) or abs(p["g"]) > 10): raise ValueError("g must be finite and between -10 and 10")
+    if "marked" in p and (not isinstance(p["marked"], str) or not 1 <= len(p["marked"]) <= 8 or set(p["marked"]) - {"0", "1"}): raise ValueError("marked must be a binary string of 1..8 bits")
+    if kind == "simulation_cost" and p["nmin"] >= p["nmax"]: raise ValueError("nmin must be less than nmax")
+    if kind == "vqe" and p["n"] * p["layers"] * p["steps"] > 3000: raise ValueError("VQE budget exceeded: n × layers × steps must be at most 3000")
+    out = RUN[kind](**p); out.update(kind=kind, params=p)
+    out.setdefault("seed", {"barren_plateau": 1, "vqe": 3, "noise_sweep": 5, "grover_vs_classical": 11, "simulation_cost": 5}.get(kind))
+    return out

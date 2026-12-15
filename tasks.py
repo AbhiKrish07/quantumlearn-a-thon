@@ -18,7 +18,7 @@ def split_rules(q):
         steps.append(dict(type=t, text=p, noise=0.02 if t == "simulate" else 0.0))
     return steps[:6] or [dict(type="circuit", text=q, noise=0.0)]
 
-def run_task(question, router, emit):
+def run_task(question, router, emit, owner="local"):
     try:
         p, raw = router.call("planner", PLAN_SYS, question, max_tokens=500, temperature=0)
         steps = [s for s in _json(raw, {}).get("steps", []) if isinstance(s, dict) and s.get("type") in ("circuit", "optimize", "simulate", "experiment", "reproduce", "research")][:6]
@@ -51,7 +51,7 @@ def run_task(question, router, emit):
             else:
                 from agent import orchestrate; import tools; box = {}
                 orchestrate(text, router, lambda **e: box.update(e) if e.get("step") == "final" else None, tools.search_all, "fast", None); r = dict(answer=box.get("answer"), sources=box.get("sources"))
-            rid = store.save(t if t != "circuit" else "circuit", f"Task step {i}: {text[:60]}", r)
+            rid = store.save(t if t != "circuit" else "circuit", f"Task step {i}: {text[:60]}", r, owner=owner)
             results.append(dict(i=i, type=t, ok=True, run_id=rid)); emit(agent="task", step="done", i=i, type=t, result=r, run_id=rid)
         except Exception as e:
             results.append(dict(i=i, type=t, ok=False)); emit(agent="task", step="failed", i=i, type=t, error=f"{type(e).__name__}: {str(e)[:140]}")

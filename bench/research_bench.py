@@ -1,9 +1,13 @@
-"""Research-quality benchmark. Scored by code, not by a model:
+"""Research-pipeline smoke/regression benchmark. Scored by code, not by a model:
  recall     - fraction of canonical papers (arXiv ids) that appear among the retrieved sources
  coverage   - fraction of required concept groups present in the answer (each group = any-of synonyms)
- cite_valid - every [n] in the answer resolves to a retrieved source, and the verifier did not flag it
+ cite_valid - structural integrity only: every [n] resolves to a retrieved source and the verifier did not flag it
  grounded   - fraction of extracted notes whose supporting quote is found in the source text
  refusal    - false-premise questions must be corrected, not elaborated (must contain a correction marker)
+
+This is NOT a semantic answer-correctness benchmark. Citation resolution does not
+prove that a source supports the adjacent claim. Gold titles, concept groups and
+refusal markers are hand-authored and need independent quantum-expert review.
 python3 bench/research_bench.py [mode] [limit]   -> bench/research_bench.json"""
 import sys, os, json, time, re
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -49,6 +53,8 @@ def summarize(rs):
     avg = lambda v: round(sum(v) / len(v), 3) if v else None
     ref = [r for r in ok if "refusal_ok" in r]; cv = [r["cite_valid"] for r in ok if "cite_valid" in r]
     return dict(n=len(rs), errors=len(rs) - len(ok), recall=avg(num("recall")), coverage=avg(num("coverage")), grounded=avg(num("grounded")), cite_valid=round(sum(cv) / len(cv), 2) if cv else None,
+                citation_support="not measured (structural reference resolution only)", answer_correctness="not measured",
+                benchmark_status="smoke/regression; rubric is not independently expert-adjudicated",
                 false_premise_handled=f"{sum(r['refusal_ok'] for r in ref)}/{len(ref)}", median_seconds=sorted(r["seconds"] for r in ok)[len(ok) // 2] if ok else None)
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "fast"; lim = int(sys.argv[2]) if len(sys.argv) > 2 else len(CASES)

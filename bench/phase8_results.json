@@ -1,0 +1,1104 @@
+{
+  "schema_version": 1,
+  "metadata": {
+    "utc": "2026-12-15T01:35:58.608443+00:00",
+    "baseline_commit": "bf72df581f552509fcf4a99b031e14be67d11850",
+    "current_commit": "77ef36de6d0fe8dff5c67b76a053affe055b51fc",
+    "current_source": "working tree snapshot",
+    "dirty": true,
+    "git_status_before": [
+      "M .env.example",
+      " M agent.py",
+      " M circuit_agent.py",
+      " M experiments.py",
+      " M llm.py",
+      " M server.py",
+      " M sim.py",
+      " M store.py",
+      " M tests/test_features.py",
+      " M ui/app.js",
+      " M ui/index.html",
+      " M ui/sim.js",
+      "?? bench/phase8.py",
+      "?? bench/phase8_results.json",
+      "?? jobs.py",
+      "?? run_schema.py",
+      "?? tests/test_objectives_phase8.py",
+      "?? tests/test_phase8_benchmark.py",
+      "?? tests/test_providers_phase8.py",
+      "?? tests/test_runtime_phase8.py",
+      "?? tests/test_store_phase8.py",
+      "?? tests/test_ui_phase8.js"
+    ],
+    "sim_sha256": {
+      "baseline": "1bac1e149160469c404535b463f12ff73d2033189782cb41f7909a7eb79d7950",
+      "current": "44f0d9c00cab58bd80c678c1448cc13b6cc3cc9c5920af19c0dd3d09961eea89"
+    },
+    "algorithms_sha256": "27cce9d9d53ece8bb3aacfa169364c9fda26693055d0964f0ec3343e9308a0d4",
+    "benchmark_sha256": "cf93f41858291e74f57022a8b0b72d6e9fdd428432cc93d4268cf37b130b73a7",
+    "python": "3.9.6 (default, Oct 19 2026, 19:18:13) \n[Clang 21.0.0 (clang-2100.4.1.1)]",
+    "numpy": "1.26.4",
+    "platform": "macOS-26.6.2-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm",
+    "cpu_count": 10,
+    "thread_environment": {
+      "OMP_NUM_THREADS": null,
+      "OPENBLAS_NUM_THREADS": null,
+      "MKL_NUM_THREADS": null,
+      "VECLIB_MAXIMUM_THREADS": null
+    },
+    "git_status_after": [
+      "M .env.example",
+      " M agent.py",
+      " M circuit_agent.py",
+      " M experiments.py",
+      " M llm.py",
+      " M server.py",
+      " M sim.py",
+      " M store.py",
+      " M tests/test_features.py",
+      " M ui/app.js",
+      " M ui/index.html",
+      " M ui/sim.js",
+      "?? bench/phase8.py",
+      "?? bench/phase8_results.json",
+      "?? jobs.py",
+      "?? run_schema.py",
+      "?? tests/test_objectives_phase8.py",
+      "?? tests/test_phase8_benchmark.py",
+      "?? tests/test_providers_phase8.py",
+      "?? tests/test_runtime_phase8.py",
+      "?? tests/test_store_phase8.py",
+      "?? tests/test_ui_phase8.js"
+    ],
+    "working_sim_unchanged_during_run": true
+  },
+  "protocol": {
+    "seed": 20261215,
+    "requested_shots": 1024,
+    "repetitions": 9,
+    "warmup_per_workload_per_version": 2,
+    "clock": "perf_counter_ns",
+    "percentiles": "numpy.percentile, linear interpolation",
+    "state_tolerance": 1e-10,
+    "offline": true,
+    "scope": "sim.py only; shared current algorithms builders",
+    "caveats": [
+      "Latency is host-dependent; no speed threshold or model/network claims.",
+      "Noisy timing uses requested shots; inspect returned counts before comparing throughput.",
+      "Noise reuses at most 300 trajectories; samples are not independent trajectories."
+    ]
+  },
+  "correctness": {
+    "baseline": {
+      "theory": {
+        "bell": {
+          "fidelity": 0.9999999999999996,
+          "norm_error": 2.220446049250313e-16,
+          "max_amplitude_error_up_to_global_phase": 0.0,
+          "passed": true
+        },
+        "ghz5": {
+          "fidelity": 0.9999999999999996,
+          "norm_error": 2.220446049250313e-16,
+          "max_amplitude_error_up_to_global_phase": 0.0,
+          "passed": true
+        },
+        "grover2": {
+          "fidelity": 0.9999999999999991,
+          "norm_error": 8.881784197001252e-16,
+          "max_amplitude_error_up_to_global_phase": 4.440892098500626e-16,
+          "passed": true
+        },
+        "grover3": {
+          "fidelity": 0.9999999999999976,
+          "norm_error": 2.3314683517128287e-15,
+          "max_amplitude_error_up_to_global_phase": 1.2212453270876722e-15,
+          "passed": true
+        },
+        "grover4": {
+          "fidelity": 0.9999999999999953,
+          "norm_error": 4.440892098500626e-15,
+          "max_amplitude_error_up_to_global_phase": 2.220446049250313e-15,
+          "passed": true
+        },
+        "qft3_input0": {
+          "fidelity": 0.9999999999999993,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 5.551115123125783e-17,
+          "passed": true
+        },
+        "qft3_input1": {
+          "fidelity": 0.9999999999999993,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 1.2412670766236366e-16,
+          "passed": true
+        },
+        "qft3_input2": {
+          "fidelity": 0.9999999999999993,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 8.543747596784477e-17,
+          "passed": true
+        },
+        "qft3_input3": {
+          "fidelity": 0.9999999999999991,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 4.0029660424867215e-16,
+          "passed": true
+        },
+        "qft3_input4": {
+          "fidelity": 0.9999999999999993,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 1.6138946552680964e-16,
+          "passed": true
+        },
+        "qft3_input5": {
+          "fidelity": 0.9999999999999993,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 6.467559426203882e-16,
+          "passed": true
+        },
+        "qft3_input6": {
+          "fidelity": 0.9999999999999993,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 7.167853411660885e-16,
+          "passed": true
+        },
+        "qft3_input7": {
+          "fidelity": 0.9999999999999993,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 1.1389935954777104e-15,
+          "passed": true
+        }
+      },
+      "transpilation": {
+        "bell": {
+          "fidelity": 0.9999999999999996,
+          "norm_error": 2.220446049250313e-16,
+          "max_amplitude_error_up_to_global_phase": 0.0,
+          "passed": true,
+          "linear_connectivity": true,
+          "routed_gates": 2
+        },
+        "ghz5": {
+          "fidelity": 0.9999999999999996,
+          "norm_error": 2.220446049250313e-16,
+          "max_amplitude_error_up_to_global_phase": 0.0,
+          "passed": true,
+          "linear_connectivity": true,
+          "routed_gates": 11
+        },
+        "grover2": {
+          "fidelity": 0.9999999999999982,
+          "norm_error": 8.881784197001252e-16,
+          "max_amplitude_error_up_to_global_phase": 0.0,
+          "passed": true,
+          "linear_connectivity": true,
+          "routed_gates": 14
+        },
+        "grover3": {
+          "fidelity": 0.9999999999999927,
+          "norm_error": 4.9960036108132044e-15,
+          "max_amplitude_error_up_to_global_phase": 1.3323238110128034e-15,
+          "passed": true,
+          "linear_connectivity": true,
+          "routed_gates": 115
+        },
+        "qft3_input0": {
+          "fidelity": 0.9999999999999991,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 0.0,
+          "passed": true,
+          "linear_connectivity": true,
+          "routed_gates": 9
+        },
+        "qft3_input1": {
+          "fidelity": 0.9999999999999991,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 0.0,
+          "passed": true,
+          "linear_connectivity": true,
+          "routed_gates": 10
+        },
+        "qft3_input2": {
+          "fidelity": 0.9999999999999991,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 0.0,
+          "passed": true,
+          "linear_connectivity": true,
+          "routed_gates": 10
+        },
+        "qft3_input3": {
+          "fidelity": 0.9999999999999991,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 0.0,
+          "passed": true,
+          "linear_connectivity": true,
+          "routed_gates": 11
+        },
+        "qft3_input4": {
+          "fidelity": 0.9999999999999991,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 0.0,
+          "passed": true,
+          "linear_connectivity": true,
+          "routed_gates": 10
+        },
+        "qft3_input5": {
+          "fidelity": 0.9999999999999991,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 0.0,
+          "passed": true,
+          "linear_connectivity": true,
+          "routed_gates": 11
+        },
+        "qft3_input6": {
+          "fidelity": 0.9999999999999991,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 0.0,
+          "passed": true,
+          "linear_connectivity": true,
+          "routed_gates": 11
+        },
+        "qft3_input7": {
+          "fidelity": 0.9999999999999991,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 0.0,
+          "passed": true,
+          "linear_connectivity": true,
+          "routed_gates": 12
+        }
+      },
+      "transpilation_excluded": {
+        "grover4": "4-qubit mcz routing unsupported"
+      },
+      "noisy_shots": {
+        "shots": 1024,
+        "noise": 0.025,
+        "noise2": 0.04,
+        "readout": 0.01,
+        "seed": 20261215,
+        "counts": {
+          "00": 419,
+          "01": 32,
+          "10": 36,
+          "11": 413
+        },
+        "returned_shots": 900,
+        "seed_reproducible": true,
+        "passed": false
+      },
+      "qml_gradient": {
+        "objective": "mean(label * <ZI>); RY feature encoding + existing vqc(2,2)",
+        "inputs": [
+          [
+            0.2,
+            -0.4
+          ],
+          [
+            0.7,
+            0.3
+          ],
+          [
+            -0.5,
+            0.9
+          ]
+        ],
+        "labels": [
+          1,
+          -1,
+          1
+        ],
+        "parameters": [
+          -0.3785707212884343,
+          -0.9497567164626093,
+          0.42747650510987634,
+          -1.0112311548895478,
+          -0.27508038589383166,
+          -0.08678318441031263,
+          -0.5137681436213307,
+          0.6960169807488701
+        ],
+        "parameter_shift": [
+          0.42788766362891517,
+          -0.04410560622085524,
+          0.050688418707272975,
+          -4.163336342344337e-17,
+          0.17279534144192749,
+          5.551115123125783e-17,
+          -2.7755575615628914e-17,
+          0.0
+        ],
+        "central_finite_difference": [
+          0.4278876636135131,
+          -0.044105606229749565,
+          0.050688418702649056,
+          1.3877787807814455e-12,
+          0.1727953414423777,
+          -1.3877787807814455e-12,
+          -5.551115123125782e-12,
+          0.0
+        ],
+        "finite_difference_step": 1e-05,
+        "max_absolute_error": 1.5402068509473565e-11,
+        "tolerance": 1e-07,
+        "passed": true
+      },
+      "passed": false
+    },
+    "current": {
+      "theory": {
+        "bell": {
+          "fidelity": 0.9999999999999996,
+          "norm_error": 2.220446049250313e-16,
+          "max_amplitude_error_up_to_global_phase": 0.0,
+          "passed": true
+        },
+        "ghz5": {
+          "fidelity": 0.9999999999999996,
+          "norm_error": 2.220446049250313e-16,
+          "max_amplitude_error_up_to_global_phase": 0.0,
+          "passed": true
+        },
+        "grover2": {
+          "fidelity": 0.9999999999999991,
+          "norm_error": 8.881784197001252e-16,
+          "max_amplitude_error_up_to_global_phase": 4.440892098500626e-16,
+          "passed": true
+        },
+        "grover3": {
+          "fidelity": 0.9999999999999976,
+          "norm_error": 2.3314683517128287e-15,
+          "max_amplitude_error_up_to_global_phase": 1.2212453270876722e-15,
+          "passed": true
+        },
+        "grover4": {
+          "fidelity": 0.9999999999999953,
+          "norm_error": 4.440892098500626e-15,
+          "max_amplitude_error_up_to_global_phase": 2.220446049250313e-15,
+          "passed": true
+        },
+        "qft3_input0": {
+          "fidelity": 0.9999999999999993,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 5.551115123125783e-17,
+          "passed": true
+        },
+        "qft3_input1": {
+          "fidelity": 0.9999999999999993,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 1.2412670766236366e-16,
+          "passed": true
+        },
+        "qft3_input2": {
+          "fidelity": 0.9999999999999993,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 8.543747596784477e-17,
+          "passed": true
+        },
+        "qft3_input3": {
+          "fidelity": 0.9999999999999991,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 4.0029660424867215e-16,
+          "passed": true
+        },
+        "qft3_input4": {
+          "fidelity": 0.9999999999999993,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 1.6138946552680964e-16,
+          "passed": true
+        },
+        "qft3_input5": {
+          "fidelity": 0.9999999999999993,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 6.467559426203882e-16,
+          "passed": true
+        },
+        "qft3_input6": {
+          "fidelity": 0.9999999999999993,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 7.167853411660885e-16,
+          "passed": true
+        },
+        "qft3_input7": {
+          "fidelity": 0.9999999999999993,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 1.1389935954777104e-15,
+          "passed": true
+        }
+      },
+      "transpilation": {
+        "bell": {
+          "fidelity": 0.9999999999999996,
+          "norm_error": 2.220446049250313e-16,
+          "max_amplitude_error_up_to_global_phase": 0.0,
+          "passed": true,
+          "linear_connectivity": true,
+          "routed_gates": 2
+        },
+        "ghz5": {
+          "fidelity": 0.9999999999999996,
+          "norm_error": 2.220446049250313e-16,
+          "max_amplitude_error_up_to_global_phase": 0.0,
+          "passed": true,
+          "linear_connectivity": true,
+          "routed_gates": 11
+        },
+        "grover2": {
+          "fidelity": 0.9999999999999982,
+          "norm_error": 8.881784197001252e-16,
+          "max_amplitude_error_up_to_global_phase": 0.0,
+          "passed": true,
+          "linear_connectivity": true,
+          "routed_gates": 14
+        },
+        "grover3": {
+          "fidelity": 0.9999999999999927,
+          "norm_error": 4.9960036108132044e-15,
+          "max_amplitude_error_up_to_global_phase": 1.3323238110128034e-15,
+          "passed": true,
+          "linear_connectivity": true,
+          "routed_gates": 115
+        },
+        "qft3_input0": {
+          "fidelity": 0.9999999999999991,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 0.0,
+          "passed": true,
+          "linear_connectivity": true,
+          "routed_gates": 9
+        },
+        "qft3_input1": {
+          "fidelity": 0.9999999999999991,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 0.0,
+          "passed": true,
+          "linear_connectivity": true,
+          "routed_gates": 10
+        },
+        "qft3_input2": {
+          "fidelity": 0.9999999999999991,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 0.0,
+          "passed": true,
+          "linear_connectivity": true,
+          "routed_gates": 10
+        },
+        "qft3_input3": {
+          "fidelity": 0.9999999999999991,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 0.0,
+          "passed": true,
+          "linear_connectivity": true,
+          "routed_gates": 11
+        },
+        "qft3_input4": {
+          "fidelity": 0.9999999999999991,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 0.0,
+          "passed": true,
+          "linear_connectivity": true,
+          "routed_gates": 10
+        },
+        "qft3_input5": {
+          "fidelity": 0.9999999999999991,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 0.0,
+          "passed": true,
+          "linear_connectivity": true,
+          "routed_gates": 11
+        },
+        "qft3_input6": {
+          "fidelity": 0.9999999999999991,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 0.0,
+          "passed": true,
+          "linear_connectivity": true,
+          "routed_gates": 11
+        },
+        "qft3_input7": {
+          "fidelity": 0.9999999999999991,
+          "norm_error": 4.440892098500626e-16,
+          "max_amplitude_error_up_to_global_phase": 0.0,
+          "passed": true,
+          "linear_connectivity": true,
+          "routed_gates": 12
+        }
+      },
+      "transpilation_excluded": {
+        "grover4": "4-qubit mcz routing unsupported"
+      },
+      "noisy_shots": {
+        "shots": 1024,
+        "noise": 0.025,
+        "noise2": 0.04,
+        "readout": 0.01,
+        "seed": 20261215,
+        "counts": {
+          "00": 475,
+          "01": 32,
+          "10": 34,
+          "11": 483
+        },
+        "returned_shots": 1024,
+        "seed_reproducible": true,
+        "passed": true
+      },
+      "qml_gradient": {
+        "objective": "mean(label * <ZI>); RY feature encoding + existing vqc(2,2)",
+        "inputs": [
+          [
+            0.2,
+            -0.4
+          ],
+          [
+            0.7,
+            0.3
+          ],
+          [
+            -0.5,
+            0.9
+          ]
+        ],
+        "labels": [
+          1,
+          -1,
+          1
+        ],
+        "parameters": [
+          -0.3785707212884343,
+          -0.9497567164626093,
+          0.42747650510987634,
+          -1.0112311548895478,
+          -0.27508038589383166,
+          -0.08678318441031263,
+          -0.5137681436213307,
+          0.6960169807488701
+        ],
+        "parameter_shift": [
+          0.42788766362891517,
+          -0.04410560622085524,
+          0.050688418707272975,
+          -4.163336342344337e-17,
+          0.17279534144192749,
+          5.551115123125783e-17,
+          -2.7755575615628914e-17,
+          0.0
+        ],
+        "central_finite_difference": [
+          0.4278876636135131,
+          -0.044105606229749565,
+          0.050688418702649056,
+          1.3877787807814455e-12,
+          0.1727953414423777,
+          -1.3877787807814455e-12,
+          -5.551115123125782e-12,
+          0.0
+        ],
+        "finite_difference_step": 1e-05,
+        "max_absolute_error": 1.5402068509473565e-11,
+        "tolerance": 1e-07,
+        "passed": true
+      },
+      "passed": true
+    }
+  },
+  "latency": {
+    "statevector/bell": {
+      "baseline": {
+        "samples_ms": [
+          0.0275,
+          0.025125,
+          0.024917,
+          0.024917,
+          0.024583,
+          0.024625,
+          0.024375,
+          0.023959,
+          0.024166
+        ],
+        "p50_ms": 0.024625,
+        "p95_ms": 0.02655
+      },
+      "current": {
+        "samples_ms": [
+          0.025792,
+          0.025542,
+          0.024666,
+          0.024875,
+          0.025,
+          0.024667,
+          0.024959,
+          0.024416,
+          0.025
+        ],
+        "p50_ms": 0.024959,
+        "p95_ms": 0.025692
+      },
+      "baseline_over_current_p50": 0.9866180536079171
+    },
+    "statevector/ghz5": {
+      "baseline": {
+        "samples_ms": [
+          0.066041,
+          0.067667,
+          0.066041,
+          0.066041,
+          0.066125,
+          0.065708,
+          0.0655,
+          0.065417,
+          0.065041
+        ],
+        "p50_ms": 0.066041,
+        "p95_ms": 0.0670502
+      },
+      "current": {
+        "samples_ms": [
+          0.065875,
+          0.068625,
+          0.065834,
+          0.066625,
+          0.065375,
+          0.065709,
+          0.065542,
+          0.065417,
+          0.065625
+        ],
+        "p50_ms": 0.065709,
+        "p95_ms": 0.06782500000000001
+      },
+      "baseline_over_current_p50": 1.005052580316243
+    },
+    "statevector/grover2": {
+      "baseline": {
+        "samples_ms": [
+          0.134875,
+          0.138375,
+          0.138792,
+          0.133667,
+          0.133292,
+          0.131917,
+          0.132292,
+          0.132417,
+          0.132459
+        ],
+        "p50_ms": 0.133292,
+        "p95_ms": 0.1386252
+      },
+      "current": {
+        "samples_ms": [
+          0.162583,
+          0.170459,
+          0.1345,
+          0.134333,
+          0.133042,
+          0.132667,
+          0.134875,
+          0.131416,
+          0.132041
+        ],
+        "p50_ms": 0.134333,
+        "p95_ms": 0.1673086
+      },
+      "baseline_over_current_p50": 0.9922506011181168
+    },
+    "statevector/grover3": {
+      "baseline": {
+        "samples_ms": [
+          0.353417,
+          0.352083,
+          0.352083,
+          0.351958,
+          0.350041,
+          0.353583,
+          0.35275,
+          0.352667,
+          0.35475
+        ],
+        "p50_ms": 0.352667,
+        "p95_ms": 0.3542832
+      },
+      "current": {
+        "samples_ms": [
+          0.365833,
+          0.351916,
+          0.354583,
+          0.357667,
+          0.350833,
+          0.358,
+          0.355958,
+          0.35125,
+          0.360542
+        ],
+        "p50_ms": 0.355958,
+        "p95_ms": 0.3637166
+      },
+      "baseline_over_current_p50": 0.9907545272195034
+    },
+    "statevector/grover4": {
+      "baseline": {
+        "samples_ms": [
+          0.752291,
+          0.750541,
+          0.906959,
+          0.773875,
+          0.777625,
+          0.773708,
+          0.766584,
+          0.777292,
+          0.774666
+        ],
+        "p50_ms": 0.773875,
+        "p95_ms": 0.8552253999999999
+      },
+      "current": {
+        "samples_ms": [
+          0.756,
+          0.753958,
+          0.809709,
+          0.785458,
+          0.767792,
+          0.774542,
+          0.773208,
+          0.765375,
+          0.781458
+        ],
+        "p50_ms": 0.773208,
+        "p95_ms": 0.8000086
+      },
+      "baseline_over_current_p50": 1.0008626398071412
+    },
+    "statevector/qft3_input0": {
+      "baseline": {
+        "samples_ms": [
+          0.096125,
+          0.094875,
+          0.094916,
+          0.094959,
+          0.09475,
+          0.093833,
+          0.094083,
+          0.102709,
+          0.094459
+        ],
+        "p50_ms": 0.094875,
+        "p95_ms": 0.1000754
+      },
+      "current": {
+        "samples_ms": [
+          0.099833,
+          0.095,
+          0.094625,
+          0.094166,
+          0.094292,
+          0.093958,
+          0.0995,
+          0.094333,
+          0.094041
+        ],
+        "p50_ms": 0.094333,
+        "p95_ms": 0.0996998
+      },
+      "baseline_over_current_p50": 1.0057456033413545
+    },
+    "statevector/qft3_input1": {
+      "baseline": {
+        "samples_ms": [
+          0.115166,
+          0.106417,
+          0.106541,
+          0.105625,
+          0.105917,
+          0.105584,
+          0.11325,
+          0.105292,
+          0.105291
+        ],
+        "p50_ms": 0.105917,
+        "p95_ms": 0.1143996
+      },
+      "current": {
+        "samples_ms": [
+          0.114625,
+          0.10625,
+          0.110209,
+          0.105666,
+          0.105333,
+          0.1055,
+          0.105167,
+          0.105209,
+          0.105
+        ],
+        "p50_ms": 0.1055,
+        "p95_ms": 0.1128586
+      },
+      "baseline_over_current_p50": 1.003952606635071
+    },
+    "statevector/qft3_input2": {
+      "baseline": {
+        "samples_ms": [
+          0.106333,
+          0.131541,
+          0.109709,
+          0.112209,
+          0.107416,
+          0.10675,
+          0.106333,
+          0.11375,
+          0.106792
+        ],
+        "p50_ms": 0.107416,
+        "p95_ms": 0.1244246
+      },
+      "current": {
+        "samples_ms": [
+          0.10725,
+          0.149167,
+          0.107708,
+          0.107042,
+          0.106833,
+          0.107917,
+          0.106,
+          0.1065,
+          0.106375
+        ],
+        "p50_ms": 0.107042,
+        "p95_ms": 0.13266699999999998
+      },
+      "baseline_over_current_p50": 1.0034939556435791
+    },
+    "statevector/qft3_input3": {
+      "baseline": {
+        "samples_ms": [
+          0.118625,
+          0.1175,
+          0.117375,
+          0.117417,
+          0.117292,
+          0.117334,
+          0.11725,
+          0.117541,
+          0.117917
+        ],
+        "p50_ms": 0.117417,
+        "p95_ms": 0.1183418
+      },
+      "current": {
+        "samples_ms": [
+          0.117541,
+          0.12525,
+          0.117834,
+          0.117584,
+          0.11775,
+          0.1175,
+          0.117666,
+          0.11725,
+          0.118333
+        ],
+        "p50_ms": 0.117666,
+        "p95_ms": 0.1224832
+      },
+      "baseline_over_current_p50": 0.9978838407016469
+    },
+    "statevector/qft3_input4": {
+      "baseline": {
+        "samples_ms": [
+          0.110959,
+          0.105292,
+          0.105208,
+          0.105625,
+          0.105417,
+          0.117,
+          0.10575,
+          0.112084,
+          0.105542
+        ],
+        "p50_ms": 0.105625,
+        "p95_ms": 0.1150336
+      },
+      "current": {
+        "samples_ms": [
+          0.11175,
+          0.105583,
+          0.105209,
+          0.105167,
+          0.107875,
+          0.105,
+          0.10525,
+          0.105833,
+          0.105375
+        ],
+        "p50_ms": 0.105375,
+        "p95_ms": 0.11019999999999999
+      },
+      "baseline_over_current_p50": 1.0023724792408066
+    },
+    "statevector/qft3_input5": {
+      "baseline": {
+        "samples_ms": [
+          0.119958,
+          0.117041,
+          0.116167,
+          0.116959,
+          0.123791,
+          0.117209,
+          0.116833,
+          0.116042,
+          0.117125
+        ],
+        "p50_ms": 0.117041,
+        "p95_ms": 0.1222578
+      },
+      "current": {
+        "samples_ms": [
+          0.116458,
+          0.116458,
+          0.119417,
+          0.116625,
+          0.121541,
+          0.116666,
+          0.116292,
+          0.116125,
+          0.116916
+        ],
+        "p50_ms": 0.116625,
+        "p95_ms": 0.12069139999999999
+      },
+      "baseline_over_current_p50": 1.003566988210075
+    },
+    "statevector/qft3_input6": {
+      "baseline": {
+        "samples_ms": [
+          0.117292,
+          0.116917,
+          0.120834,
+          0.117125,
+          0.116917,
+          0.117,
+          0.1175,
+          0.116833,
+          0.119792
+        ],
+        "p50_ms": 0.117125,
+        "p95_ms": 0.1204172
+      },
+      "current": {
+        "samples_ms": [
+          0.117084,
+          0.117,
+          0.116833,
+          0.121583,
+          0.116709,
+          0.116917,
+          0.117375,
+          0.116875,
+          0.125208
+        ],
+        "p50_ms": 0.117,
+        "p95_ms": 0.123758
+      },
+      "baseline_over_current_p50": 1.001068376068376
+    },
+    "statevector/qft3_input7": {
+      "baseline": {
+        "samples_ms": [
+          0.128208,
+          0.127916,
+          0.127584,
+          0.128542,
+          0.132334,
+          0.128417,
+          0.1375,
+          0.128209,
+          0.128791
+        ],
+        "p50_ms": 0.128417,
+        "p95_ms": 0.13543360000000002
+      },
+      "current": {
+        "samples_ms": [
+          0.128792,
+          0.128041,
+          0.13575,
+          0.128209,
+          0.129958,
+          0.129833,
+          0.12825,
+          0.141958,
+          0.128167
+        ],
+        "p50_ms": 0.128792,
+        "p95_ms": 0.1394748
+      },
+      "baseline_over_current_p50": 0.9970883284676068
+    },
+    "transpile/ghz5": {
+      "baseline": {
+        "samples_ms": [
+          0.00625,
+          0.005833,
+          0.005833,
+          0.005833,
+          0.005792,
+          0.005791,
+          0.00575,
+          0.005792,
+          0.005792
+        ],
+        "p50_ms": 0.005792,
+        "p95_ms": 0.0060831999999999995
+      },
+      "current": {
+        "samples_ms": [
+          0.006,
+          0.005875,
+          0.005667,
+          0.005792,
+          0.005875,
+          0.005875,
+          0.005792,
+          0.005791,
+          0.005959
+        ],
+        "p50_ms": 0.005875,
+        "p95_ms": 0.0059836
+      },
+      "baseline_over_current_p50": 0.985872340425532
+    },
+    "noisy/bell_1024_requested": {
+      "baseline": {
+        "samples_ms": [
+          14.895709,
+          14.779042,
+          14.560667,
+          15.269792,
+          15.012208,
+          14.977458,
+          15.347834,
+          15.023583,
+          14.954583
+        ],
+        "p50_ms": 14.977458,
+        "p95_ms": 15.316617200000001
+      },
+      "current": {
+        "samples_ms": [
+          15.040166,
+          14.978375,
+          14.680291,
+          14.970667,
+          15.369458,
+          15.466333,
+          15.496125,
+          15.325583,
+          15.468958
+        ],
+        "p50_ms": 15.325583,
+        "p95_ms": 15.4852582
+      },
+      "baseline_over_current_p50": 0.9772847140627537
+    }
+  }
+}

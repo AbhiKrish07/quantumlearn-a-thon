@@ -1,25 +1,83 @@
 """Run library: persists every run, supports listing, side-by-side comparison, and notebook export with seeds/versions."""
-import os, io, json, time, platform, sys, glob
+import os, io, json, time, platform, sys, glob, tempfile, threading, uuid, hashlib, subprocess
 import numpy as np
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "runs")
-def save(kind, title, payload):
-    os.makedirs(ROOT, exist_ok=True); ms = int(time.time()*1000)
-    while os.path.exists(os.path.join(ROOT, f"{ms}-{kind}.json")): ms += 1          # two saves in the same millisecond must not overwrite each other
-    rid = f"{ms}-{kind}"
-    json.dump(dict(id=rid, kind=kind, title=title, created=time.time(), payload=payload), open(os.path.join(ROOT, rid + ".json"), "w"))
-    return rid
-def get(rid):
-    p = os.path.join(ROOT, os.path.basename(rid) + ".json"); return json.load(open(p)) if os.path.exists(p) else None
-def listing(limit=60):
-    out = []
-    for f in sorted(glob.glob(os.path.join(ROOT, "*.json")), reverse=True)[:limit]:
+_SHARE_LOCK = threading.RLock()
+
+def _environment():
+    import importlib.metadata
+    packages = {}
+    for name in ("qiskit", "qiskit-aer", "fastapi", "numpy", "pypdf"):
+        try: packages[name] = importlib.metadata.version(name)
+        except importlib.metadata.PackageNotFoundError: pass
+    here = os.path.dirname(os.path.abspath(__file__))
+    code_sha256 = {}
+    for filename in ("sim.py", "algorithms.py", "experiments.py", "circuit_agent.py", "lab.py", "backends.py"):
         try:
-            d = json.load(open(f))
-            if "id" in d: out.append(dict(id=d["id"], kind=d["kind"], title=d["title"], created=d["created"]))
+            with open(os.path.join(here, filename), "rb") as source: code_sha256[filename] = hashlib.sha256(source.read()).hexdigest()
+        except OSError: pass
+    revision = os.getenv("RAILWAY_GIT_COMMIT_SHA") or os.getenv("SOURCE_VERSION")
+    if not revision:
+        try: revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=here, stderr=subprocess.DEVNULL, text=True, timeout=1).strip()
+        except Exception: revision = None
+    return dict(python=sys.version.split()[0], numpy=np.__version__, platform=platform.platform(), packages=packages,
+                application_revision=revision, code_sha256=code_sha256)
+
+def _read_json(path, default=None):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return default
+
+def _atomic_json(path, data):
+    """Publish complete JSON from a closed temporary file on the same filesystem."""
+    directory = os.path.dirname(os.path.abspath(path))
+    os.makedirs(directory, exist_ok=True)
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=directory,
+                                         prefix=".qra-", suffix=".tmp", delete=False) as f:
+            temporary = f.name
+            json.dump(data, f)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(temporary, path)
+    finally:
+        if temporary is not None and os.path.exists(temporary):
+            os.unlink(temporary)
+
+def save(kind, title, payload, owner="local"):
+    created = time.time()
+    rid = f"{int(created * 1000)}-{uuid.uuid4().hex}-{kind}"
+    if os.path.basename(rid) != rid:
+        raise ValueError("kind must not contain path separators")
+    stable_payload = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
+    execution_keys = ("circuit", "params", "shots", "noise", "readout", "noise_mode", "sampling", "seed", "backend", "hardware", "transpilation")
+    execution_config = {key: payload[key] for key in execution_keys if key in payload}
+    _atomic_json(os.path.join(ROOT, rid + ".json"),
+                 dict(id=rid, kind=kind, title=title, created=created, owner=str(owner), payload=payload,
+                      provenance=dict(schema_version=3, persisted_environment=_environment(),
+                                      artifact_sha256=hashlib.sha256(stable_payload.encode("utf-8")).hexdigest(),
+                                      execution_config=execution_config,
+                                      seed=payload.get("seed", (payload.get("params") or {}).get("seed")),
+                                      run_kind=kind)))
+    return rid
+def get(rid, owner=None):
+    record = _read_json(os.path.join(ROOT, os.path.basename(rid) + ".json"))
+    if record and owner is not None and record.get("owner") != str(owner): return None
+    return record
+def listing(limit=60, owner=None):
+    out = []
+    for f in glob.glob(os.path.join(ROOT, "*.json")):
+        try:
+            d = _read_json(f)
+            if "id" in d and (owner is None or d.get("owner") == str(owner)):
+                out.append(dict(id=d["id"], kind=d["kind"], title=d["title"], created=d["created"]))
         except Exception: pass
-    return out
-def compare(ids):
-    runs = [r for r in (get(i) for i in ids) if r]; rows = []
+    return sorted(out, key=lambda d: (d["created"], d["id"]), reverse=True)[:limit]
+def compare(ids, owner=None):
+    runs = [r for r in (get(i, owner) for i in ids) if r]; rows = []
     for r in runs:
         p = r["payload"]; m = {}
         if r["kind"] == "experiment": m = dict(p.get("params", {}), summary=p.get("summary"), final=(p["series"][0]["y"][-1] if p.get("series") and p["series"][0].get("y") else None))
@@ -30,21 +88,119 @@ def compare(ids):
     keys = sorted({k for r in rows for k in r["metrics"]})
     return dict(runs=rows, keys=keys)
 
+def replay_experiment(rid, owner=None):
+    """Rerun a saved built-in experiment and compare its computed result.
+
+    This is deliberately limited to the local deterministic experiment catalog;
+    it never calls an LLM or submits work to quantum hardware.
+    """
+    record = get(rid, owner)
+    if not record or record.get("kind") != "experiment":
+        return None
+    payload = record.get("payload") or {}
+    kind = payload.get("kind")
+    params = payload.get("params")
+    if not isinstance(kind, str) or not isinstance(params, dict):
+        raise ValueError("saved run is missing its experiment kind or parameters")
+    import experiments
+    replayed = experiments.run(kind, params)
+    # Exclude volatile identifiers/metadata if older or newer experiment
+    # implementations add them; the scientific result remains the comparison.
+    stable = lambda value: json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
+    saved_result = {key: value for key, value in payload.items() if key != "run_id"}
+    saved_digest = hashlib.sha256(stable(saved_result).encode("utf-8")).hexdigest()
+    replay_digest = hashlib.sha256(stable(replayed).encode("utf-8")).hexdigest()
+    current = _environment()
+    original = (record.get("provenance") or {}).get("persisted_environment") or {}
+    return dict(run_id=rid, experiment=kind, params=params, seed=replayed.get("seed", params.get("seed")),
+                exact_match=saved_digest == replay_digest, saved_result_sha256=saved_digest,
+                replay_result_sha256=replay_digest, saved_environment=original, replay_environment=current,
+                environment_changes={key: {"saved": original.get(key), "current": current.get(key)}
+                                     for key in sorted(set(original) | set(current))
+                                     if original.get(key) != current.get(key)},
+                replayed_result=replayed,
+                scope="local built-in simulator replay; not hardware execution or independent scientific validation")
+
 def _cell(kind, src): return {"cell_type": kind, "metadata": {}, "source": src.splitlines(True), **({"outputs": [], "execution_count": None} if kind == "code" else {})}
-def notebook(rid):
-    r = get(rid)
+
+_CIRCUIT_REPLAY = '''
+# Exact ideal statevector; qubit 0 is the leftmost bit. No shot/noise replay.
+import math
+G1 = {
+    'h': np.array([[1, 1], [1, -1]]) / math.sqrt(2),
+    'x': np.array([[0, 1], [1, 0]]),
+    'y': np.array([[0, -1j], [1j, 0]]),
+    'z': np.diag([1, -1]), 's': np.diag([1, 1j]),
+    't': np.diag([1, np.exp(1j * math.pi / 4)]),
+    'sdg': np.diag([1, -1j]),
+    'tdg': np.diag([1, np.exp(-1j * math.pi / 4)]), 'id': np.eye(2),
+}
+CCX = np.eye(8); CCX[[6, 7]] = CCX[[7, 6]]
+FIXED = {'cx': np.eye(4)[[0, 1, 3, 2]], 'cz': np.diag([1, 1, 1, -1]),
+         'swap': np.eye(4)[[0, 2, 1, 3]], 'ccx': CCX,
+         'ccz': np.diag([1] * 7 + [-1])}
+def apply(psi, U, qs, n):
+    k = len(qs)
+    tensor = np.tensordot(U.reshape([2] * (2*k)), psi.reshape([2] * n),
+                         axes=(list(range(k, 2*k)), qs))
+    return np.moveaxis(tensor, list(range(k)), qs).reshape(-1)
+def apply_gate(psi, gate, n):
+    name, qs = gate['g'].lower(), gate['q']
+    if name in G1:
+        U = G1[name]
+    elif name in FIXED:
+        U = FIXED[name]
+    elif name in ('rx', 'ry', 'rz', 'cp'):
+        theta = gate['theta']; c, s = math.cos(theta/2), math.sin(theta/2)
+        U = {'rx': np.array([[c, -1j*s], [-1j*s, c]]),
+             'ry': np.array([[c, -s], [s, c]]),
+             'rz': np.diag([np.exp(-1j*theta/2), np.exp(1j*theta/2)]),
+             'cp': np.diag([1, 1, 1, np.exp(1j*theta)])}[name]
+    elif name == 'mcz':
+        tensor = psi.reshape([2] * n).copy(); index = [slice(None)] * n
+        for q in qs: index[q] = 1
+        tensor[tuple(index)] *= -1
+        return tensor.reshape(-1)
+    else:
+        raise ValueError('Unsupported gate: ' + name)
+    return apply(psi, U, qs, n)
+psi = np.zeros(2**circuit['n'], dtype=complex); psi[0] = 1
+for gate in circuit['gates']:
+    psi = apply_gate(psi, gate, circuit['n'])
+probabilities = np.abs(psi)**2
+print(probabilities)
+'''
+
+def _json_code(value):
+    # JSON booleans/null and arbitrary strings must remain data, not Python code.
+    return "json.loads(" + repr(json.dumps(value)) + ")"
+
+def notebook(rid, owner=None):
+    r = get(rid, owner)
     if not r: return None
     p, c = r["payload"], []
-    env = dict(python=sys.version.split()[0], numpy=np.__version__, platform=platform.platform(), created=time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(r["created"])), run_id=r["id"])
-    c.append(_cell("markdown", f"# {r['title']}\n\nExported from Qubit Research. Everything below re-runs offline with only numpy.\n\n**Provenance**: `{json.dumps(env)}`\n"))
-    c.append(_cell("code", "import numpy as np, json\nSEED = " + str(p.get("seed", 1234)) + "\nnp.random.seed(SEED)\n"))
+    seed_source = "payload.seed" if "seed" in p else "payload.params.seed" if "seed" in (p.get("params") or {}) else None
+    seed = p.get("seed") if "seed" in p else (p.get("params") or {}).get("seed")
+    env = dict(_environment(), environment_scope="notebook export", run_id=r["id"],
+               created=r["created"], exported_at=time.time(),
+               saved_provenance=r.get("provenance"), seed=seed, seed_source=seed_source)
+    c.append(_cell("markdown", f"# {r['title']}\n\nExported from Qubit Research. Code runs offline with NumPy. "
+                   "Only included circuits are recomputed as ideal statevectors; saved measurements and reports are not rerun. "
+                   "Environment versions below describe export time; saved provenance, when available, describes persistence time.\n\n"
+                   f"**Provenance**: `{json.dumps(env)}`\n"))
+    c.append(_cell("code", "import numpy as np, json\nSEED = " + repr(seed) +
+                   "\n# Recorded seed only; None means absent or explicitly unseeded.\n"
+                   "# Ideal statevector replay is deterministic and uses no random seed.\n"))
     if r["kind"] == "experiment" or p.get("params"):
-        c.append(_cell("markdown", f"## Parameters\n```json\n{json.dumps(p.get('params', {}), indent=1)}\n```\n\n{p.get('summary', '')}"))
-        for s in p.get("series", [])[:4]:
-            c.append(_cell("code", f"x = {json.dumps(s['x'])}\ny = {json.dumps(s['y'])}   # {s.get('label','')}\nprint(list(zip(x, y))[:8])"))
+        c.append(_cell("markdown", "## Saved experiment data replay\nThese cells replay saved data only; "
+                       "they do not rerun the experiment, sweep, optimizer, or stochastic sampling. "
+                       "A recorded seed does not establish reproducibility of those computations.\n\n"
+                       f"### Parameters\n```json\n{json.dumps(p.get('params', {}), indent=1)}\n```\n\n{p.get('summary', '')}"))
+        c.append(_cell("code", "saved_series = " + _json_code(p.get("series", [])) +
+                       "\nfor series in saved_series:\n    print(series.get('label', ''), list(zip(series['x'], series['y']))[:8])"))
     if p.get("circuit"):
         c.append(_cell("markdown", "## Circuit"))
-        c.append(_cell("code", "circuit = " + json.dumps(p["circuit"]) + "\n# minimal statevector simulator\nimport math\nH=np.array([[1,1],[1,-1]])/math.sqrt(2); X=np.array([[0,1],[1,0]]); Z=np.diag([1,-1])\ndef apply(psi,U,qs,n):\n    psi=psi.reshape([2]*n); k=len(qs); U=U.reshape([2]*(2*k))\n    psi=np.tensordot(U,psi,axes=(list(range(k,2*k)),qs)); return np.moveaxis(psi,list(range(k)),qs).reshape(-1)\nCX=np.eye(4)[[0,1,3,2]]\npsi=np.zeros(2**circuit['n'],complex); psi[0]=1\nfor g in circuit['gates']:\n    q=g['q']\n    if g['g']=='h': psi=apply(psi,H,q,circuit['n'])\n    elif g['g']=='x': psi=apply(psi,X,q,circuit['n'])\n    elif g['g']=='z': psi=apply(psi,Z,q,circuit['n'])\n    elif g['g']=='cx': psi=apply(psi,CX.reshape(4,4),q,circuit['n'])\nprint(np.round(np.abs(psi)**2,4))"))
+        c.append(_cell("code", "circuit = " + _json_code(p["circuit"]) + "\n" + _CIRCUIT_REPLAY))
     if p.get("answer"):
         c.append(_cell("markdown", "## Report\n" + p["answer"]))
         for m in p.get("maths_checks", []): c.append(_cell("markdown", f"- {'PASS' if m.get('ok') else 'FAIL' if m.get('ok') is False else 'n/a'}: {m.get('statement')}"))
@@ -69,9 +225,9 @@ def _md_html(t):
     if lst: out.append("</ul>")
     return "\n".join(out)
 
-def report_pdf(rid):
+def report_pdf(rid, owner=None):
     import fitz, html
-    r = get(rid)
+    r = get(rid, owner)
     if not r: return None
     p = r["payload"]; body = p.get("answer") or p.get("report") or p.get("summary") or ""
     if isinstance(body, dict): body = json.dumps(body, indent=1)
@@ -91,20 +247,29 @@ def report_pdf(rid):
 
 # ---------------- share links ----------------
 SHARES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "runs", "shares.json")
-def share(rid):
+def share(rid, owner=None):
     """Create (or reuse) an unguessable read-only link token for a saved run. Anyone with the link can read it."""
     import secrets
-    if not get(rid): return None
-    m = json.load(open(SHARES)) if os.path.exists(SHARES) else {}
-    for t, r in m.items():
-        if r == rid: return t
-    t = secrets.token_urlsafe(9); m[t] = rid; json.dump(m, open(SHARES, "w")); return t
+    with _SHARE_LOCK:
+        if not get(rid, owner): return None
+        m = _read_json(SHARES, {})
+        for t, r in m.items():
+            if r == rid and get(r, owner): return t
+        t = secrets.token_urlsafe(9)
+        while t in m: t = secrets.token_urlsafe(9)
+        m[t] = rid
+        _atomic_json(SHARES, m)
+        return t
 def shared(token):
-    m = json.load(open(SHARES)) if os.path.exists(SHARES) else {}
-    return get(m[token]) if token in m else None
-def unshare(rid):
-    m = json.load(open(SHARES)) if os.path.exists(SHARES) else {}
-    m = {t: r for t, r in m.items() if r != rid}; json.dump(m, open(SHARES, "w"))
+    with _SHARE_LOCK:
+        m = _read_json(SHARES, {})
+        return get(m[token]) if token in m else None
+def unshare(rid, owner=None):
+    with _SHARE_LOCK:
+        m = _read_json(SHARES, {})
+        if not get(rid, owner): return False
+        _atomic_json(SHARES, {t: r for t, r in m.items() if r != rid})
+        return True
 def share_html(r):
     import html
     p = r["payload"]; body = p.get("answer") or p.get("report") or ""

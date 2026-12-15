@@ -1,5 +1,5 @@
 """Provider-agnostic LLM layer.
-Closed/hosted: gemini, groq.  Local open weights (Ollama): qwen, gemma, mixtral.  Offline: mock.
+Proprietary: gemini, anthropic. Hosted open weights: groq. Local: ollama, mlx. Offline: mock.
 Model specs look like "gemini:gemini-2.5-pro", "groq:llama-3.3-70b-versatile", "ollama:qwen2.5:14b"."""
 from __future__ import annotations
 import os, json, time, threading, hashlib, httpx
@@ -9,20 +9,25 @@ def _load_env():
     here = os.path.dirname(os.path.abspath(__file__))
     for p in (os.path.join(here, ".env"), os.path.join(os.path.dirname(here), ".env")):
         if os.path.exists(p):
-            for ln in open(p):
-                ln = ln.strip()
-                if ln and not ln.startswith("#") and "=" in ln:
-                    k, v = ln.split("=", 1); os.environ.setdefault(k.strip(), v.strip().strip("\"'"))
+            with open(p) as env_file:
+                for ln in env_file:
+                    ln = ln.strip()
+                    if ln and not ln.startswith("#") and "=" in ln:
+                        k, v = ln.split("=", 1); os.environ.setdefault(k.strip(), v.strip().strip("\"'"))
 _load_env()
 
 class LLMError(Exception): pass
 
 import contextvars, concurrent.futures as _cf
 OWNER = contextvars.ContextVar("qra_owner", default=None)
-_orig_submit = _cf.ThreadPoolExecutor.submit
-def _submit(self, fn, *a, **k):          # worker threads inherit the caller's context, so every model call is billed to the right user
-    return _orig_submit(self, contextvars.copy_context().run, fn, *a, **k)
-_cf.ThreadPoolExecutor.submit = _submit
+REMOTE_CONSENT = contextvars.ContextVar("qra_remote_provider_consent", default=False)
+
+class ContextThreadPoolExecutor(_cf.ThreadPoolExecutor):
+    """Propagate request context only through agent-owned worker pools."""
+    def submit(self, fn, /, *args, **kwargs):
+        ctx = contextvars.copy_context()
+        return super().submit(ctx.run, fn, *args, **kwargs)
+
 def meter(system, user, out):
     o = OWNER.get()
     if not o: return
@@ -69,10 +74,11 @@ def _groq_extra(model):
     return {}
 
 class Provider:
-    name = ""; closed = False
+    name = ""; closed = False; remote = False
     def __init__(self, model): self.model = model
     @property
     def family(self): return self.name
+    def configured(self): return bool(self.model.strip())
     def available(self): return False
     def chat(self, system, user, max_tokens=2000, temperature=0.2): raise NotImplementedError
     def stream(self, system, user, max_tokens=2000, temperature=0.2):
@@ -80,8 +86,9 @@ class Provider:
     def __repr__(self): return f"{self.name}:{self.model}"
 
 class Gemini(Provider):
-    name, closed = "gemini", True
-    def available(self): return bool(os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"))
+    name, closed, remote = "gemini", True, True
+    def configured(self): return super().configured() and bool(os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"))
+    def available(self): return self.configured()
     def chat(self, system, user, max_tokens=2000, temperature=0.2):
         key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
         j = _post(f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent",
@@ -108,9 +115,31 @@ def _gemini_stream(self, system, user, max_tokens=2000, temperature=0.2):
             except Exception: pass
 Gemini.stream = _gemini_stream
 
+class Anthropic(Provider):
+    """Standard Messages API; model selection is always explicit."""
+    name, closed, remote = "anthropic", True, True
+    def configured(self): return super().configured() and bool(os.getenv("ANTHROPIC_API_KEY", "").strip())
+    def available(self): return self.configured()
+    def chat(self, system, user, max_tokens=2000, temperature=0.2):
+        if not self.configured():
+            raise LLMError("Anthropic requires an explicit model and ANTHROPIC_API_KEY")
+        # Sampling parameters are unsupported by newer models/API versions.
+        j = _post("https://api.anthropic.com/v1/messages",
+                  {"x-api-key": os.environ["ANTHROPIC_API_KEY"],
+                   "anthropic-version": "2023-06-01", "Content-Type": "application/json"},
+                  {"model": self.model, "max_tokens": max_tokens, "system": system,
+                   "messages": [{"role": "user", "content": user}]}, key=str(self))
+        try:
+            out = "".join(b["text"] for b in j["content"] if b["type"] == "text")
+            if not out: raise ValueError("no text")
+            return out
+        except (KeyError, TypeError, ValueError):
+            raise LLMError("anthropic bad response: missing text content") from None
+
 class Groq(Provider):
-    name, closed = "groq", True
-    def available(self): return bool(os.getenv("GROQ_API_KEY"))
+    name, closed, remote = "groq", False, True
+    def configured(self): return super().configured() and bool(os.getenv("GROQ_API_KEY"))
+    def available(self): return self.configured()
     def chat(self, system, user, max_tokens=2000, temperature=0.2):
         j = _post("https://api.groq.com/openai/v1/chat/completions", {"Authorization": "Bearer " + os.environ["GROQ_API_KEY"]},
                   {"model": self.model, "max_tokens": max_tokens, "temperature": temperature, **_groq_extra(self.model),
@@ -185,7 +214,7 @@ class Mock(Provider):
         if "VERIFIER" in system: return json.dumps({"supported": True, "issues": []})
         return "(mock model) Retrieval worked but no real LLM is configured. Set GEMINI_API_KEY / GROQ_API_KEY or start Ollama."
 
-PROVIDERS = {"gemini": Gemini, "groq": Groq, "ollama": Ollama, "mlx": MLX, "mock": Mock}
+PROVIDERS = {"gemini": Gemini, "anthropic": Anthropic, "groq": Groq, "ollama": Ollama, "mlx": MLX, "mock": Mock}
 
 # Chosen from bench/engines.json + bench/eval_cloud.json. Groq free tier = 8k tokens/min PER MODEL, so roles are spread across
 # models (independent budgets) and Gemini is a separate pool; local models are the last resort.
@@ -199,34 +228,59 @@ DEFAULTS = {  # role -> ordered failover chain
     "writer":     [G120, GF, QW, "ollama:qwen2.5:14b", "ollama:qwen2.5:7b"],
     "verifier":   [GF, G20, QW, "ollama:gemma3:4b"],
 }
+# Product-level contract: each agent role has a primary responsibility and an
+# intentional fallback order. The UI can expose this as orchestration metadata
+# without leaking provider/model names to end users.
+ROLE_CONTRACTS = {
+    "router": {"label": "Task router", "kind": "classification", "open_source": True, "closed_source": True},
+    "planner": {"label": "Experiment planner", "kind": "planning", "open_source": True, "closed_source": True},
+    "researcher": {"label": "Literature researcher", "kind": "retrieval", "open_source": True, "closed_source": True},
+    "structured": {"label": "Circuit/code generator", "kind": "structured_generation", "open_source": True, "closed_source": True},
+    "math": {"label": "Math explainer", "kind": "derivation", "open_source": True, "closed_source": True},
+    "writer": {"label": "Report writer", "kind": "synthesis", "open_source": True, "closed_source": True},
+    "verifier": {"label": "Independent critic", "kind": "verification", "open_source": True, "closed_source": True},
+}
 FAST = [QW, GF, G20, "mlx:qc", "ollama:qwen2.5:7b"]
 
 def make(spec):
     n, m = spec.split(":", 1)
     return PROVIDERS[n](m)
 
+def _default_chain(specs):
+    specs = list(specs)
+    model = os.getenv("ANTHROPIC_MODEL", "").strip()
+    if model:
+        index = next((i for i, s in enumerate(specs) if s.startswith(("ollama:", "mlx:"))), len(specs))
+        specs.insert(index, "anthropic:" + model)
+    return specs
+
 class Router:
     """role -> failover chain. `avoid` = family of the writer, so the verifier is a different model family when possible."""
     def __init__(self, overrides=None):
         self.chains = {}
         for role, d in DEFAULTS.items():
-            specs = (overrides or {}).get(role) or [s for s in os.getenv(f"QRA_{role.upper()}", "").split(",") if s] or d
+            specs = (overrides or {}).get(role) or [s.strip() for s in os.getenv(f"QRA_{role.upper()}", "").split(",") if s.strip()] or _default_chain(d)
             self.chains[role] = [make(s) for s in specs]
-        self.fast_chain = [make(x) for x in ([s for s in os.getenv("QRA_FAST", "").split(",") if s] or FAST)]
+        self.fast_chain = [make(x) for x in ([s.strip() for s in os.getenv("QRA_FAST", "").split(",") if s.strip()] or _default_chain(FAST))]
         self.usage = {}; self.last_errors = []
     def chain(self, role, avoid=None, fast=False, need=0):
-        now = time.time(); c = [p for p in (self.fast_chain if fast else self.chains[role]) if COOL.get(str(p), 0) <= now and p.available()]
+        now = time.time(); c = [p for p in (self.fast_chain if fast else self.chains[role])
+                                if COOL.get(str(p), 0) <= now and p.available() and (REMOTE_CONSENT.get() or not p.remote)]
         def has_room(p):   # Groq reports remaining tokens/minute; the budget refills within ~60s
             b = BUDGET.get(str(p)); return b is None or now - b[1] > 60 or b[0] >= need
         c = [p for p in c if has_room(p)] + [p for p in c if not has_room(p)]
         if avoid: c = [p for p in c if p.family != avoid] + [p for p in c if p.family == avoid]
-        return c + [Mock("mock")]
+        fallback = Mock("mock")
+        return c + ([fallback] if COOL.get(str(fallback), 0) <= now else [])
     CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".cache", "llm")
     def _ck(self, role, system, user, fast, kw): return os.path.join(self.CACHE, hashlib.sha1(json.dumps([role, system, user, fast, kw], sort_keys=True, default=str).encode()).hexdigest())
     def stream(self, role, system, user, avoid=None, fast=False, **kw):
         """Yields (provider_or_None, text_chunk). Cached replies come back instantly as one chunk."""
         ck = self._ck(role, system, user, fast, kw); nocache = os.getenv("QRA_NOCACHE")
-        if not nocache and os.path.exists(ck): yield None, open(ck).read(); return
+        if not nocache and os.path.exists(ck):
+            with open(ck) as cache_file: out = cache_file.read()
+            yield None, out
+            return
         errs = []
         for p in self.chain(role, avoid, fast, need=(len(system) + len(user)) // 3 + kw.get('max_tokens', 800)):
             got = []
@@ -234,7 +288,9 @@ class Router:
                 for ch in p.stream(system, user, **kw):
                     if ch: got.append(ch); yield p, ch
                 out = "".join(got); self.usage[str(p)] = self.usage.get(str(p), 0) + 1; meter(system, user, out)
-                if out and not nocache and p.name != "mock": os.makedirs(self.CACHE, exist_ok=True); open(ck, "w").write(out)
+                if out and not nocache and p.name != "mock":
+                    os.makedirs(self.CACHE, exist_ok=True)
+                    with open(ck, "w") as cache_file: cache_file.write(out)
                 return
             except Exception as e:
                 if isinstance(e, RateLimited): COOL[str(p)] = time.time() + min(e.retry_after, 45)
@@ -243,16 +299,54 @@ class Router:
         raise LLMError("; ".join(errs))
     def call(self, role, system, user, avoid=None, fast=False, **kw):
         ck = self._ck(role, system, user, fast, kw); nocache = os.getenv("QRA_NOCACHE")
-        if not nocache and os.path.exists(ck): return Mock("cache"), open(ck).read()
+        if not nocache and os.path.exists(ck):
+            with open(ck) as cache_file: out = cache_file.read()
+            return Mock("cache"), out
         errs = []
         for p in self.chain(role, avoid, fast, need=(len(system) + len(user)) // 3 + kw.get('max_tokens', 800)):
             try:
                 out = p.chat(system, user, **kw); self.usage[str(p)] = self.usage.get(str(p), 0) + 1; meter(system, user, out)
-                if out and not nocache and p.name != "mock": os.makedirs(self.CACHE, exist_ok=True); open(ck, "w").write(out)
+                if out and not nocache and p.name != "mock":
+                    os.makedirs(self.CACHE, exist_ok=True)
+                    with open(ck, "w") as cache_file: cache_file.write(out)
                 return p, out
             except Exception as e:
                 if isinstance(e, RateLimited): COOL[str(p)] = time.time() + min(e.retry_after, 45)
                 errs.append(f"{p}: {e}"); self.last_errors = errs
         raise LLMError("; ".join(errs))
+    def call_json(self, role, system, user, avoid=None, fast=False, validator=None, **kw):
+        """Call a structured role and return a parsed object with one repair retry."""
+        last = None
+        for attempt in range(2):
+            prompt = user if attempt == 0 else user + "\n\nReturn ONLY valid JSON. Do not use markdown fences or commentary."
+            provider, raw = self.call(role, system, prompt, avoid=avoid, fast=fast, **kw)
+            try:
+                text = raw.strip()
+                if text.startswith("```"): text = text.split("\n", 1)[1].rsplit("```", 1)[0].strip()
+                obj = json.loads(text)
+                if validator and not validator(obj): raise ValueError("structured output failed validation")
+                return provider, obj
+            except Exception as exc:
+                last = exc
+        raise LLMError(f"{role} did not return valid JSON: {last}")
     def status(self):
-        return {role: [dict(model=str(p), ok=p.available()) for p in c] for role, c in self.chains.items()}
+        return {role: [dict(model=str(p), ok=(meta := self._health(p))["available"], **meta) for p in c]
+                for role, c in self.chains.items()}
+    @staticmethod
+    def _health(p):
+        configured = p.configured()
+        # Cloud availability means credentials present, not verified service health.
+        available = configured and p.available() and COOL.get(str(p), 0) <= time.time()
+        return dict(family=p.family, configured=configured, available=available,
+                    open_weight=p.name in ("groq", "ollama", "mlx"), proprietary=p.closed,
+                    availability_check="configuration" if p.name in ("gemini", "groq", "anthropic") else "local")
+    def orchestration(self):
+        result = {}
+        for role, chain in self.chains.items():
+            providers = [self._health(p) for p in chain]
+            contract = dict(ROLE_CONTRACTS.get(role, {}))
+            # Retain legacy names for consumers, but derive them from usable providers.
+            contract.update(open_source=any(p["available"] and p["open_weight"] for p in providers),
+                            closed_source=any(p["available"] and p["proprietary"] for p in providers))
+            result[role] = dict(contract=contract, providers=providers)
+        return result

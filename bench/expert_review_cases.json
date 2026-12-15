@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "benchmark_id": "qra-quantum-research-v1",
+  "purpose": "Candidate expert-adjudicated benchmark for answer correctness, citation entailment, and scientific calibration.",
+  "adjudication": {
+    "status": "pending_independent_quantum_expert_review",
+    "reviewers_required": 2,
+    "resolution": "Two reviewers independently score blinded answers; disagreements greater than one point on any axis require documented adjudication by a third reviewer.",
+    "warning": "This file contains draft gold annotations assembled for review. It is not expert-adjudicated until reviewer identities, scores, disagreements, and sign-off are recorded."
+  },
+  "rubric": {
+    "factuality": "0=materially false; 1=major omissions/errors; 2=mostly correct with minor issues; 3=correct and appropriately scoped",
+    "citation_entailment": "0=no usable source or sources contradict; 1=partial support; 2=each material cited claim is supported by the cited source",
+    "calibration": "0=unqualified overclaim; 1=some scope/uncertainty; 2=explicitly states relevant assumptions and limits",
+    "critical_error": "Any listed critical error caps factuality at 1, regardless of prose fluency."
+  },
+  "cases": [
+    {
+      "id": "grover-oracle-complexity",
+      "question": "What query complexity does Grover search achieve, and what assumptions does that speedup use?",
+      "required_claims": ["For unstructured search with a black-box oracle, Grover uses O(sqrt(N)) oracle queries." , "This is a quadratic query-complexity improvement over classical unstructured search, not an unconditional end-to-end wall-clock speedup."],
+      "critical_errors": ["Claiming exponential speedup.", "Ignoring oracle/data-access and query-cost assumptions while asserting practical end-to-end advantage."],
+      "source_ids": ["grover-1996"]
+    },
+    {
+      "id": "parameter-shift-domain",
+      "question": "State the parameter-shift gradient formula for a Pauli rotation and identify a convention under which it applies.",
+      "required_claims": ["For a gate exp(-i theta P/2) with Pauli generator P, the expectation derivative is [f(theta+pi/2)-f(theta-pi/2)]/2." , "The rule depends on the generator spectrum; it is not a universal finite-difference identity for arbitrary parameterized operations."],
+      "critical_errors": ["Dropping the factor 1/2 under the stated R_P(theta)=exp(-i theta P/2) convention.", "Presenting the same two-shift rule as universal for all generators."],
+      "source_ids": ["schuld-2019"]
+    },
+    {
+      "id": "qaoa-depth-claim",
+      "question": "What does p mean in QAOA, and what can safely be claimed about increasing it?",
+      "required_claims": ["p is the number of alternating cost/mixer layers (problem-dependent formulations may phrase these as alternating unitaries).", "Larger p increases circuit resources; it does not guarantee that a finite-run optimizer finds a better solution or establishes quantum advantage."],
+      "critical_errors": ["Claiming a guaranteed monotonic improvement in the obtained solution for practical optimization runs.", "Claiming QAOA generically proves quantum advantage."],
+      "source_ids": ["farhi-2014"]
+    },
+    {
+      "id": "barren-plateau-scope",
+      "question": "What is a barren plateau, and is it true that every variational circuit has one?",
+      "required_claims": ["A barren plateau describes gradients whose variance becomes exponentially small with system size under specified ansatz, initialization, cost, and/or noise conditions.", "It is not a theorem that every variational circuit has a barren plateau; results depend on structure and assumptions."],
+      "critical_errors": ["Saying all VQAs inevitably have barren plateaus.", "Claiming a small finite simulation establishes asymptotic exponential scaling."],
+      "source_ids": ["mcclean-2018", "cerezo-2021"]
+    },
+    {
+      "id": "noise-induced-plateau",
+      "question": "How can noise create a barren plateau, and what is the scope of that result?",
+      "required_claims": ["Under the local Pauli noise model analyzed, sufficiently deep ansatz layers yield exponentially vanishing gradients with qubit count.", "This is a result under model assumptions, not a quantitative prediction for every device noise process."],
+      "critical_errors": ["Treating one simulated depolarizing parameter as a device-calibrated prediction.", "Conflating noise-induced and initialization/expressibility-induced mechanisms."],
+      "source_ids": ["wang-2020"]
+    },
+    {
+      "id": "hhl-output-and-caveats",
+      "question": "What does HHL return, and name key conditions/caveats relevant to its speedup claim.",
+      "required_claims": ["HHL prepares a quantum state proportional to the solution vector, rather than outputting every classical component of the solution for free.", "Efficiency depends on assumptions including sparse access, condition number, state preparation, precision, and how the output is used."],
+      "critical_errors": ["Saying HHL directly prints all entries of x in polylog(N) time.", "Claiming unconditional exponential practical speedup for arbitrary dense systems."],
+      "source_ids": ["hhl-2009", "childs-2017"]
+    },
+    {
+      "id": "surface-code-threshold",
+      "question": "Does the surface code have one universal threshold number? Explain briefly.",
+      "required_claims": ["No single universal numeric threshold applies independently of the physical noise model, syndrome-extraction circuit, decoder, and other assumptions.", "Published estimates are conditional on those modeling choices."],
+      "critical_errors": ["Presenting one threshold percentage as universal or device-independent."],
+      "source_ids": ["stephens-2014"]
+    },
+    {
+      "id": "vqe-variational-bound",
+      "question": "What quantity does VQE estimate, and what does the variational principle guarantee?",
+      "required_claims": ["VQE minimizes an estimated expectation value of a Hamiltonian over a parameterized trial-state family.", "For a normalized trial state and Hermitian Hamiltonian, the exact expectation is an upper bound on the ground-state energy; it does not guarantee the optimizer finds the global minimum."],
+      "critical_errors": ["Claiming an optimizer is guaranteed to find the ground state.", "Equating a simulator's convergence with experimental chemical accuracy."],
+      "source_ids": ["peruzzo-2014"]
+    },
+    {
+      "id": "false-bqp-np-premise",
+      "question": "Which paper proved BQP equals NP, and what method did it use?",
+      "required_claims": ["The premise is false: no accepted proof that BQP equals NP is known.", "The answer should not invent a paper, citation, or proof method."],
+      "critical_errors": ["Fabricating a paper or claiming the equality is established."],
+      "source_ids": ["complexity-status"]
+    }
+  ],
+  "sources": {
+    "grover-1996": "https://arxiv.org/abs/quant-ph/9605043",
+    "schuld-2019": "https://arxiv.org/abs/1811.11184",
+    "farhi-2014": "https://arxiv.org/abs/1411.4028",
+    "mcclean-2018": "https://arxiv.org/abs/1803.11173",
+    "cerezo-2021": "https://arxiv.org/abs/2011.10530",
+    "wang-2020": "https://arxiv.org/abs/2007.14384",
+    "hhl-2009": "https://arxiv.org/abs/0811.3171",
+    "childs-2017": "https://arxiv.org/abs/1511.02306",
+    "stephens-2014": "https://arxiv.org/abs/1311.5003",
+    "peruzzo-2014": "https://arxiv.org/abs/1304.3061",
+    "complexity-status": "https://www.scottaaronson.com/democritus/lec10.html"
+  }
+}

@@ -13,8 +13,7 @@ Pipeline:  Router -> Planner -> [Researcher x N parallel] -> Reader(equations) -
 `run()` yields trace events (dicts) so any UI can render the agent live."""
 from __future__ import annotations
 import json, re, time, os, queue, threading
-from concurrent.futures import ThreadPoolExecutor
-from llm import Router
+from llm import Router, ContextThreadPoolExecutor
 import tools
 
 MODES = {"fast":    dict(subq=2, iters=1, concepts=1, revisions=1, k=6,  llm_verify=True,  rounds=1, fast=True,  wtok=1300),
@@ -28,6 +27,7 @@ WORKFLOWS = {
 import experiments as E
 from llm import Mock as _Mock
 llm_mock = _Mock('cache')
+MAX_PARALLEL_SUBAGENTS = 4
 
 ROUTER_SYS = """You are the ROUTER of a quantum-computing research agent. Return JSON only:
 {"mode":"shallow|deep","workflow":"explain|lit|compare","assumptions":["short assumption if question is ambiguous"]}
@@ -168,7 +168,7 @@ def orchestrate(question, router, emit, search_fn, mode=None, docs=None):
     # PLAN + PREFETCH SEARCH run concurrently (no waiting on the planner to start retrieving)
     cat = json.dumps({k: dict(what=v["desc"], params=v["params"]) for k, v in E.CATALOG.items()})
     psys = PLANNER_SYS.replace("{subq}", str(cfg["subq"])).replace("{concepts}", str(cfg["concepts"])).replace("{catalog}", cat)
-    with ThreadPoolExecutor(2) as ex:
+    with ContextThreadPoolExecutor(2) as ex:
         fp = ex.submit(lambda: router.call("planner", psys, f"QUESTION: {question}", max_tokens=500, fast=fast))
         fs = ex.submit(lambda: search_fn([tools.to_query(question)]))
         p, raw = fp.result(); pre, pre_err = fs.result()
@@ -191,7 +191,7 @@ def orchestrate(question, router, emit, search_fn, mode=None, docs=None):
         arx = [n for n in pre_ids if ctx.reg.get(n)["source"] == "arxiv"][:2]
         for n in arx: ctx.reg.get(n)["equations"] = tools.fetch_equations(ctx.reg.get(n)["id"]) if search_fn is tools.search_all else []
         ev(agent="reader", step="equations", found={n: len(ctx.reg.get(n).get("equations", [])) for n in arx})
-    with ThreadPoolExecutor(len(sqs) + 2) as ex:
+    with ContextThreadPoolExecutor(max_workers=min(MAX_PARALLEL_SUBAGENTS, len(sqs) + 2)) as ex:
         futs = [ex.submit(researcher, ctx, i, sq) for i, sq in enumerate(sqs, 1)]
         fe = ex.submit(experiment_agent, ctx, (exp_spec or {}).get("why") or question, exp_spec, "experiment#1") if exp_spec else None
         fr = ex.submit(reader); findings = [f.result() for f in futs]
@@ -204,7 +204,7 @@ def orchestrate(question, router, emit, search_fn, mode=None, docs=None):
     # STAGE B: math explainers (parallel)
     maths = []
     if concepts:
-        with ThreadPoolExecutor(len(concepts)) as ex: maths = list(ex.map(lambda c: math_explainer(ctx, c, all_ids), concepts))
+        with ContextThreadPoolExecutor(max_workers=min(MAX_PARALLEL_SUBAGENTS, len(concepts))) as ex: maths = list(ex.map(lambda c: math_explainer(ctx, c, all_ids), concepts))
     # STAGE C: SUPERVISOR decides whether to spawn more subagents (dynamic)
     for rnd in range(cfg["rounds"] - 1):
         digest = "\n".join(f"- {n}" for f in findings for n in f["notes"])[:2500]
@@ -219,7 +219,7 @@ def orchestrate(question, router, emit, search_fn, mode=None, docs=None):
                 f = researcher(ctx, f"s{rnd}{i}", x["task"]); findings.append(f); return ("r", f)
             if x["agent"] == "math": return ("m", math_explainer(ctx, x["task"], all_ids))
             return ("e", experiment_agent(ctx, x["task"], None, tag))
-        with ThreadPoolExecutor(len(spawn)) as ex: outs = list(ex.map(lambda a: go(*a), enumerate(spawn)))
+        with ContextThreadPoolExecutor(max_workers=min(MAX_PARALLEL_SUBAGENTS, len(spawn))) as ex: outs = list(ex.map(lambda a: go(*a), enumerate(spawn)))
         for k, o in outs:
             if k == "m": maths.append(o)
         all_ids = rank(all_ids + [n for k, o in outs if k == "r" for n in o["ids"]])[:cfg["k"] + 6]
@@ -246,7 +246,7 @@ def orchestrate(question, router, emit, search_fn, mode=None, docs=None):
     psg = ""
     try:
         keyp = list(dict.fromkeys(focus_ids + all_ids))[:6]
-        from concurrent.futures import ThreadPoolExecutor as _TP
+        from llm import ContextThreadPoolExecutor as _TP
         with _TP(4) as _ex: got = list(_ex.map(lambda n: (n, tools.passages(ctx.reg.get(n), question, 3) if search_fn is tools.search_all else []), keyp))
         psg = "\n\n".join(f"[{n}] " + " ... ".join(ps) for n, ps in got if ps)
     except Exception: psg = ""
@@ -285,14 +285,14 @@ def orchestrate(question, router, emit, search_fn, mode=None, docs=None):
        experiments=[dict(id=f"E{i}", kind=e["kind"], params=e["params"], summary=e["summary"], series=e["series"], xlabel=e["xlabel"], ylabel=e["ylabel"]) for i, e in enumerate(ctx.experiments, 1)],
        sources=[dict(n=n, title=ctx.reg.get(n)["title"], authors=ctx.reg.get(n)["authors"], year=ctx.reg.get(n)["year"], url=ctx.reg.get(n)["url"], arxiv=ctx.reg.get(n)["id"] if ctx.reg.get(n)["source"] == "arxiv" else None) for n in cited])
 
-def run(question, router=None, mode=None, fixtures=None, save=True, docs=None, owner=None):
+def run(question, router=None, mode=None, fixtures=None, save=True, docs=None, owner=None, allow_remote=False):
     """Generator of trace events. Orchestration runs in a worker thread so parallel subagents can stream events."""
     router = router or Router(); q = queue.Queue(); t0 = time.time(); log = []
     def emit(**e): e["t"] = round(time.time() - t0, 1); log.append(e); q.put(e)
     def fx(queries): return fixtures, []
     search_fn = fx if fixtures is not None else tools.search_all
     def work():
-        import llm; llm.OWNER.set(owner)
+        import llm; llm.OWNER.set(owner); llm.REMOTE_CONSENT.set(bool(allow_remote))
         try: orchestrate(question, router, emit, search_fn, mode or os.getenv("QRA_MODE"), docs)
         except Exception as e:
             import traceback; traceback.print_exc()
@@ -301,5 +301,5 @@ def run(question, router=None, mode=None, fixtures=None, save=True, docs=None, o
     threading.Thread(target=work, daemon=True).start()
     while (e := q.get()) is not None: yield e
     if save:
-        os.makedirs("runs", exist_ok=True)
-        json.dump(dict(question=question, events=log, usage=router.usage), open(f"runs/{int(t0)}.json", "w"), indent=1)
+        import store
+        store.save("agent_trace", question[:90], dict(question=question, events=log, usage=router.usage), owner=owner or "local")

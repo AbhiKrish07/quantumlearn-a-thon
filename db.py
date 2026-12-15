@@ -10,10 +10,17 @@ def init():
         CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, email TEXT UNIQUE, name TEXT, salt TEXT, pw TEXT, created REAL, settings TEXT DEFAULT '{}');
         CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id INTEGER, created REAL);
         CREATE TABLE IF NOT EXISTS usage(owner TEXT, day TEXT, tin INTEGER DEFAULT 0, tout INTEGER DEFAULT 0, calls INTEGER DEFAULT 0, runs INTEGER DEFAULT 0, PRIMARY KEY(owner, day));
+        CREATE TABLE IF NOT EXISTS provider_consents(owner TEXT PRIMARY KEY, allow_hosted INTEGER NOT NULL, updated REAL NOT NULL);
         CREATE TABLE IF NOT EXISTS convs(id TEXT PRIMARY KEY, owner TEXT, title TEXT, data TEXT, updated REAL);
         CREATE INDEX IF NOT EXISTS convs_owner ON convs(owner, updated);""")
 init()
 EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,200}\.[^@\s]{2,}$")
+def provider_consent(owner):
+    with _c() as c: row = c.execute("SELECT allow_hosted FROM provider_consents WHERE owner=?", (owner,)).fetchone()
+    return "remote" if row and row[0] else "local" if row else "unset"
+def set_provider_consent(owner, allow_hosted):
+    with _L, _c() as c:
+        c.execute("INSERT INTO provider_consents VALUES(?,?,?) ON CONFLICT(owner) DO UPDATE SET allow_hosted=excluded.allow_hosted, updated=excluded.updated", (owner, int(bool(allow_hosted)), time.time()))
 def _hash(pw, salt): return hashlib.pbkdf2_hmac("sha256", pw.encode(), bytes.fromhex(salt), 260000, 32).hex()
 def signup(email, name, pw):
     email = (email or "").strip().lower()

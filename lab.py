@@ -13,6 +13,7 @@ from typing import Any, Literal
 
 import requests
 import numpy as np
+import qiskit
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, ValidationError
@@ -620,6 +621,21 @@ def _validate_plan_operations(plan: CircuitPlan) -> None:
         raise PlannerError(f"Planner returned gates that Qiskit cannot build: {exc}") from exc
 
 
+def _ghz_chain_refinement(plan: CircuitPlan, logical: QuantumCircuit) -> QuantumCircuit | None:
+    """Rewrite only the exact GHZ fanout pattern; prove prepared-state equivalence."""
+    ops = [op.model_dump(exclude_none=True) for op in plan.operations]
+    n = plan.num_qubits
+    if n < 3 or len(ops) != n or ops[0] != {"gate": "h", "qubits": [0]}:
+        return None
+    if ops[1:] != [{"gate": "cx", "qubits": [0, target]} for target in range(1, n)]:
+        return None
+    chain = [{"gate": "h", "qubits": [0]}] + [
+        {"gate": "cx", "qubits": [wire, wire + 1]} for wire in range(n - 1)
+    ]
+    candidate = build_circuit(n, chain)
+    return candidate if Statevector.from_instruction(logical).equiv(Statevector.from_instruction(candidate)) else None
+
+
 def run_experiment(
     request: ExperimentRequest,
     *,
@@ -689,19 +705,35 @@ def run_experiment(
         raise PlannerError(f"The planner's gate plan did not validate: {exc}") from exc
 
     stage_started = time.perf_counter()
+    refinement_kind = "none"
+    ghz_refinement = _ghz_chain_refinement(plan, logical)
     try:
-        refinement_verified = Operator(logical).equiv(Operator(proposed_refinement))
+        unitary_refinement_verified = (
+            plan.refined_operations != plan.operations
+            and Operator(logical).equiv(Operator(proposed_refinement))
+        )
     except Exception:
-        refinement_verified = False
-    if refinement_verified:
+        unitary_refinement_verified = False
+    if ghz_refinement is not None:
+        refinement_source = ghz_refinement
+        refinement_verified = True
+        refinement_kind = "prepared_state_equivalence"
+        refinement_note = "Rewrote the exact GHZ fanout as a nearest-neighbour chain; the prepared state was independently verified (not a full-unitary equivalence claim)."
+    elif unitary_refinement_verified:
         refinement_source = proposed_refinement
+        refinement_verified = True
+        refinement_kind = "unitary_equivalence"
         refinement_note = "The planner proposed a rewrite and Qiskit verified unitary equivalence."
     else:
         refinement_source = logical
-        refinement_note = "The proposed rewrite was not unitary-equivalent; kept the original circuit before Qiskit optimization."
+        refinement_verified = False
+        refinement_note = "No verified planner rewrite was applied; kept the logical circuit before Qiskit's hardware-aware optimization."
     timing["equivalence_seconds"] = time.perf_counter() - stage_started
 
     stage_started = time.perf_counter()
+    # Keep all three artifacts: logical intent, hardware-routed circuit, and
+    # compiler-refined hardware circuit. Comparing only the latter two hides
+    # the SWAP overhead introduced by topology mapping.
     routed = _route(logical, optimize=False)
     refined = _route(refinement_source, optimize=True)
     timing["routing_seconds"] = time.perf_counter() - stage_started
@@ -709,7 +741,7 @@ def run_experiment(
     ideal_model = NoiseModel()
     circuit_results: dict[str, Any] = {}
     stage_started = time.perf_counter()
-    for name, circuit in (("routed_logical", routed), ("refined", refined)):
+    for name, circuit in (("logical", logical), ("routed_logical", routed), ("refined", refined)):
         ideal = _counts(circuit, request.shots, ideal_model, request.seed)
         noisy = _counts(circuit, request.shots, noisy_model, request.seed)
         circuit_results[name] = {
@@ -723,6 +755,7 @@ def run_experiment(
         }
     timing["simulation_seconds"] = time.perf_counter() - stage_started
 
+    logical_summary = _summary(logical)
     routed_summary = _summary(routed, bloch_circuit=logical)
     refined_summary = _summary(refined, bloch_circuit=refinement_source)
     timing["total_seconds"] = time.perf_counter() - total_started
@@ -751,11 +784,30 @@ def run_experiment(
             "name": f"{plan.num_qubits}-qubit linear chain",
             "coupling_map": [[source, target] for source in range(plan.num_qubits - 1) for target in (source + 1, source)],
         },
-        "circuits": {"routed_logical": routed_summary, "refined": refined_summary},
+        "circuits": {"logical": logical_summary, "routed_logical": routed_summary, "refined": refined_summary},
         "comparison": {
             "cnot_equivalent_reduction": routed_summary["cnot_equivalent_count"] - refined_summary["cnot_equivalent_count"],
-            "depth_reduction": max(0, routed_summary["depth"] - refined_summary["depth"]),
-            "routing_swaps_inserted": routed_summary["swap_count"],
+            "depth_reduction": routed_summary["depth"] - refined_summary["depth"],
+            "routing_swaps_inserted": max(0, routed_summary["swap_count"] - logical_summary["swap_count"]),
+            "logical_to_routed_cnot_cost_increase": routed_summary["cnot_equivalent_count"] - logical_summary["cnot_equivalent_count"],
+            "logical_to_routed_depth_increase": routed_summary["depth"] - logical_summary["depth"],
+            "refinement_equivalent": bool(refinement_verified),
+            "refinement_verification": refinement_kind,
+        },
+        "reproducibility": {
+            "schema_version": 1,
+            "qiskit_version": qiskit.__version__,
+            "qiskit_aer_version": __import__("qiskit_aer").__version__,
+            "planner_provider": planner_provider,
+            "planner_model": local_model if planner_provider.startswith(("Ollama", "Cached · Ollama")) else model,
+            "shots": request.shots,
+            "seed": request.seed,
+            "noise_model": {"type": "depolarizing_plus_symmetric_readout", "probability": request.noise_probability},
+            "topology": request.topology,
+            "coupling_map": [[source, target] for source in range(plan.num_qubits - 1) for target in (source + 1, source)],
+            "transpiler": {"basis_gates": ["u", "cx", "swap"], "routing_optimization_level": 0, "refinement_optimization_level": 3, "seed": 11},
+            "logical_circuit_sha256": hashlib.sha256(qasm3.dumps(logical).encode("utf-8")).hexdigest(),
+            "refinement_verification": refinement_kind,
         },
         "simulations": circuit_results,
         "timings": timing,

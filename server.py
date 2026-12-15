@@ -1,18 +1,19 @@
 """uvicorn server:app --port 8000   (open http://localhost:8000)"""
 import json, os, re, uuid, queue, threading, glob, io
-from fastapi import FastAPI, UploadFile, File, Form
+from fastapi import FastAPI, UploadFile, File, Form, Query
 from fastapi.responses import StreamingResponse, FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
-from typing import List, Optional
+from pydantic import BaseModel, Field
+from typing import List, Optional, Literal
 from agent import run, _json
 from circuit_agent import run_circuit_agent, to_qasm
 from llm import Router
 import sim, experiments, backends
 from reproduce import run_reproduce
 import optimizer, store, tasks, concepts, db, llm
+import jobs
 
-import time, logging, collections, hmac, secrets
+import time, logging, collections, hmac, secrets, hashlib
 from fastapi import Request
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s"); log = logging.getLogger("qra")
 app = FastAPI(); router = Router(); HERE = os.path.dirname(os.path.abspath(__file__)); DOCS = {}
@@ -22,7 +23,7 @@ ACCESS_KEY = os.getenv("QRA_ACCESS_KEY", "")                 # optional: require
 RATE = int(os.getenv("QRA_RATE_PER_MIN", "40")); HEAVY = int(os.getenv("QRA_HEAVY_PER_MIN", "10")); MAX_Q = 2000
 MAX_UPLOAD = int(os.getenv("QRA_MAX_UPLOAD_MB", "10")) * 1024 * 1024
 _hits = collections.defaultdict(collections.deque); _sem = threading.BoundedSemaphore(int(os.getenv("QRA_MAX_CONCURRENT_RUNS", "6")))
-HEAVY_PATHS = ("/api/transcribe", "/api/chat", "/api/task", "/api/reproduce", "/api/hardware/run", "/api/review", "/api/lab/run")
+HEAVY_PATHS = ("/api/transcribe", "/api/chat", "/api/task", "/api/reproduce", "/api/hardware/run", "/api/review", "/api/lab/run", "/api/jobs", "/api/simulate", "/api/experiment")
 def _limited(ip, bucket, limit):
     now = time.time(); d = _hits[(ip, bucket)]
     while d and now - d[0] > 60: d.popleft()
@@ -32,12 +33,16 @@ def _limited(ip, bucket, limit):
 async def guard(request: Request, call_next):
     p = request.url.path; ip = request.client.host if request.client else "?"; t0 = time.time()
     u = db.user_for(request.cookies.get("qr_session")); gid = request.cookies.get("qr_guest"); new_guest = None
-    if not gid: gid = new_guest = secrets.token_urlsafe(12)
+    if not gid: gid = new_guest = secrets.token_urlsafe(32)
     request.state.user = u; request.state.owner = f"u:{u['id']}" if u else f"g:{gid}"
+    request.state.provider_consent_choice = db.provider_consent(request.state.owner)
+    request.state.provider_consent = request.state.provider_consent_choice == "remote"
     if p.startswith("/api/") and p != "/api/health":
         if ACCESS_KEY and not hmac.compare_digest(request.headers.get("x-access-key", request.query_params.get("key", "")), ACCESS_KEY):
             return JSONResponse({"error": "access key required"}, 401)
-        if _limited(ip, "all", RATE) or (p in HEAVY_PATHS and _limited(ip, "heavy", HEAVY)): return JSONResponse({"error": "rate limit: slow down and retry in a minute"}, 429, headers={"Retry-After": "30"})
+        polling = request.method == "GET" and re.fullmatch(r"/api/jobs/[a-f0-9]+(?:/events)?", p)
+        limited = _limited(ip, "job_poll" if polling else "all", 120 if polling else RATE)
+        if limited or (p in HEAVY_PATHS and _limited(ip, "heavy", HEAVY)): return JSONResponse({"error": "rate limit: slow down and retry in a minute"}, 429, headers={"Retry-After": "30"})
         q = request.query_params.get("q") or request.query_params.get("target") or ""
         if len(q) > MAX_Q: return JSONResponse({"error": f"input too long (max {MAX_Q} characters)"}, 413)
     resp = await call_next(request)
@@ -51,7 +56,7 @@ LIMIT_USER = int(os.getenv("QRA_DAILY_TOKENS_USER", "400000")); LIMIT_GUEST = in
 def limit_for(request): return LIMIT_USER if request.state.user else LIMIT_GUEST
 def me_payload(request):
     o = request.state.owner; u = request.state.user; use = db.usage(o)
-    return dict(user=db.public(u) if u else None, owner_kind="user" if u else "guest", usage=use, limit=limit_for(request))
+    return dict(user=db.public(u) if u else None, owner_kind="user" if u else "guest", usage=use, limit=limit_for(request), provider_consent=request.state.provider_consent_choice)
 def _auth_ok(request, bucket):
     ip = request.client.host if request.client else "?"; return not _limited(ip, bucket, 10)
 class AuthReq(BaseModel):
@@ -73,6 +78,12 @@ def auth_logout(request: Request):
     db.end_session(request.cookies.get("qr_session")); resp = JSONResponse({"ok": True}); resp.delete_cookie("qr_session"); return resp
 @app.get("/api/me")
 def me(request: Request): return me_payload(request)
+class ProviderConsentReq(BaseModel): allow_hosted: bool
+@app.post("/api/provider-consent")
+def provider_consent(r: ProviderConsentReq, request: Request):
+    choice = "remote" if r.allow_hosted else "local"
+    db.set_provider_consent(request.state.owner, r.allow_hosted)
+    return dict(ok=True, provider_consent=choice)
 class MeReq(BaseModel):
     name: Optional[str] = None; settings: Optional[dict] = None; password: Optional[str] = None; old_password: Optional[str] = None
 @app.patch("/api/me")
@@ -105,16 +116,19 @@ def replay_load(k):
     p = os.path.join(REPLAY, k + ".json")
     if not os.path.exists(p) or time.time() - os.path.getmtime(p) > REPLAY_TTL: return None
     try:
-        ev = json.load(open(p)); fin = next(e for e in ev if e.get("step") == "final")
+        with open(p) as handle: ev = json.load(handle)
+        fin = next(e for e in ev if e.get("step") == "final")
         fin["cached"] = True; fin["cached_at"] = int(os.path.getmtime(p)); return ev
     except Exception: return None
 def replay_save(k, ev):
-    try: json.dump(ev, open(os.path.join(REPLAY, k + ".json"), "w"))
+    try:
+        with open(os.path.join(REPLAY, k + ".json"), "w") as handle: json.dump(ev, handle)
     except Exception: pass
 @app.get("/api/health")
 def health():
     ready = router.status() if hasattr(router, "status") else {}
-    return dict(ok=True, engines_ready=bool(ready.get("ready", True)), runs_saved=len(store.listing(500)), guard=dict(access_key=bool(ACCESS_KEY), rate_per_min=RATE))
+    available = any(row.get("ok") and not row.get("model", "").startswith("mock:") for rows in ready.values() for row in rows)
+    return dict(ok=True, engines_ready=available, runs_saved=len(store.listing(500)), guard=dict(access_key=bool(ACCESS_KEY), rate_per_min=RATE))
 
 HIDE = {"model", "models"}
 def clean(o):
@@ -123,31 +137,62 @@ def clean(o):
     if isinstance(o, list): return [clean(x) for x in o]
     return o
 
-def _persist(e, label):
+def _persist(e, label, owner="local"):
     """Save finished runs to the library so they can be compared and exported."""
     try:
         if e.get("step") == "final" and not e.get("offtopic") and not e.get("conversational") and (e.get("answer") or e.get("circuit")):
             kind = "research" if e.get("answer") and not e.get("circuit") else "circuit"
-            e["run_id"] = store.save(kind, (label or "run")[:70], {k: v for k, v in e.items() if k not in ("t",)})
+            e["run_id"] = store.save(kind, (label or "run")[:70], {k: v for k, v in e.items() if k not in ("t",)}, owner=owner)
     except Exception: pass
 
-def sse(gen, label=None):
+def _run_background_circuit(prompt, owner, push, is_cancelled=lambda: False, allow_remote=False):
+    """Run the same complete, saved circuit workflow used by the streaming path."""
+    token = llm.OWNER.set(owner); consent_token = llm.REMOTE_CONSENT.set(bool(allow_remote))
+    final = {}
+    def emit(**event):
+        if is_cancelled(): raise jobs.JobCancelled("job cancelled")
+        if event.get("step") == "final": final.update(event)
+        else: push(event)
+    try:
+        if is_cancelled(): raise jobs.JobCancelled("job cancelled")
+        db.add_usage(owner, 0, 0, 0, 1)
+        run_circuit_agent(prompt, router, emit)
+        if is_cancelled(): raise jobs.JobCancelled("job cancelled")
+        circuit = final.get("circuit")
+        if circuit and circuit.get("n", 9) <= 8:
+            try:
+                push({"agent": "lab", "step": "route", "t": final.get("t", 0)})
+                final["lab"] = lab.run_circuit(circuit, 1024, 0.01, 7, prompt[:80])
+                warning = lab.check_prompt(prompt, circuit)
+                if warning: final["consistency_warning"] = warning
+            except jobs.JobCancelled:
+                raise
+            except Exception as exc:
+                final["lab_error"] = str(exc)[:160]
+        if final and not is_cancelled():
+            _persist(final, prompt, owner)
+            push(final)
+        return final
+    finally:
+        llm.OWNER.reset(token); llm.REMOTE_CONSENT.reset(consent_token)
+
+def sse(gen, label=None, owner="local"):
     def g():
         for e in gen:
-            _persist(e, label); yield f"data: {json.dumps(clean(e), default=str)}\n\n"
+            _persist(e, label, owner); yield f"data: {json.dumps(clean(e), default=str)}\n\n"
         yield "event: done\ndata: {}\n\n"
     return StreamingResponse(g(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
-def stream_fn(fn, *a, owner=None):
+def stream_fn(fn, *a, owner=None, allow_remote=False):
     if not _sem.acquire(blocking=False): yield dict(agent="orchestrator", step="error", error="server busy: too many runs in progress, retry shortly", t=0); return
-    try: yield from _stream_fn(fn, *a, owner=owner)
+    try: yield from _stream_fn(fn, *a, owner=owner, allow_remote=allow_remote)
     finally: _sem.release()
 
-def _stream_fn(fn, *a, owner=None):
+def _stream_fn(fn, *a, owner=None, allow_remote=False):
     q = queue.Queue(); t = {"t": __import__("time").time()}
     def emit(**e): e["t"] = round(__import__("time").time() - t["t"], 1); q.put(e)
     def work():
-        llm.OWNER.set(owner)
+        llm.OWNER.set(owner); llm.REMOTE_CONSENT.set(bool(allow_remote))
         try: fn(*a, emit)
         except Exception as e: emit(agent="orchestrator", step="error", error=f"{type(e).__name__}: {e}")
         q.put(None)
@@ -233,14 +278,26 @@ def standalone(q, hist):
     except Exception: return q
 
 @app.get("/api/providers")
-def providers():
+def providers(request: Request):
     ok = lambda names: any(m["ok"] for ch in router.status().values() for m in ch if m["model"].split(":")[0] in names)
-    return dict(ready=ok({"gemini", "groq", "ollama", "mlx"}), cloud=ok({"gemini", "groq"}), local=ok({"ollama", "mlx"}))
+    return dict(ready=ok({"gemini", "anthropic", "groq", "ollama", "mlx"}), cloud=ok({"gemini", "anthropic", "groq"}), local=ok({"ollama", "mlx"}), provider_consent=request.state.provider_consent_choice)
+
+@app.get("/api/orchestration")
+def orchestration():
+    """Expose safe role-level orchestration health, without model identifiers."""
+    data = router.orchestration()
+    return {role: {"label": d["contract"].get("label", role), "kind": d["contract"].get("kind"),
+                   "available": any(p["available"] for p in d["providers"]),
+                   "open_weight_available": any(p["available"] and p.get("open_weight") for p in d["providers"]),
+                   "proprietary_available": any(p["available"] and p.get("proprietary") for p in d["providers"]),
+                   "provider_families": sorted({p["family"].split("/")[0] for p in d["providers"]})}
+            for role, d in data.items()}
 
 STT_HINT = "Quantum computing terms: qubit, Hadamard, CNOT, Grover, VQE, QAOA, barren plateau, parameter-shift, GHZ state, Bloch sphere, decoherence, transpiler, SWAP, Pauli, ansatz."
 @app.post("/api/transcribe")
-async def transcribe(audio: UploadFile = File(...)):
+async def transcribe(request: Request, audio: UploadFile = File(...)):
     """Speech to text with a hosted Whisper model (far more accurate than browser dictation on technical terms)."""
+    if not request.state.provider_consent: return JSONResponse({"error": "Allow hosted AI processing in Settings before sending audio for transcription."}, 403)
     key = os.getenv("GROQ_API_KEY")
     if not key: return JSONResponse({"error": "speech-to-text is not configured"}, 503)
     raw = await audio.read(8 * 1024 * 1024 + 1)
@@ -261,30 +318,30 @@ from fastapi.responses import FileResponse
 @app.get("/api/review/libraries")
 def review_libs(): return dict(libraries=review.libraries(), samples=list(review.SAMPLES))
 @app.post("/api/review")
-async def review_run(paper: Optional[UploadFile] = File(None), library: str = Form("arxiv"), sample: str = Form(""), rows: str = Form("")):
+async def review_run(request: Request, paper: Optional[UploadFile] = File(None), library: str = Form("arxiv"), sample: str = Form(""), rows: str = Form("")):
     try:
         if sample:
             if sample not in review.SAMPLES: return JSONResponse({"error": "unknown sample"}, 400)
-            return await run_in_threadpool(review.run, review.SAMPLES[sample], library, None, json.loads(rows) if rows else None)
+            return await run_in_threadpool(review.run, review.SAMPLES[sample], library, None, json.loads(rows) if rows else None, request.state.owner)
         if paper is None: return JSONResponse({"error": "attach a paper (.pdf, .txt or .md)"}, 400)
         name = paper.filename or "paper.txt"; ext = os.path.splitext(name)[1].lower()
         if ext not in (".pdf", ".txt", ".md"): return JSONResponse({"error": "unsupported file type: use .pdf, .txt or .md"}, 415)
         raw = await paper.read(MAX_UPLOAD + 1)
         if len(raw) > MAX_UPLOAD: return JSONResponse({"error": f"file too large (max {MAX_UPLOAD // 1048576} MB)"}, 413)
         with tempfile.NamedTemporaryFile(suffix=ext, delete=False) as fh: fh.write(raw); tmp = fh.name
-        try: return await run_in_threadpool(review.run, tmp, library, None, json.loads(rows) if rows else None)
+        try: return await run_in_threadpool(review.run, tmp, library, None, json.loads(rows) if rows else None, request.state.owner)
         finally: os.unlink(tmp)
     except ValueError as e: return JSONResponse({"error": str(e)}, 400)
     except Exception as e: return JSONResponse({"error": f"Could not review this paper: {type(e).__name__}: {str(e)[:160]}"}, 400)
 @app.get("/api/review/{rid}/paper.pdf")
-async def review_pdf(rid: str):
-    try: p = await run_in_threadpool(review.revised_pdf, rid)
+async def review_pdf(rid: str, request: Request):
+    try: p = await run_in_threadpool(review.revised_pdf, rid, request.state.owner)
     except FileNotFoundError: return JSONResponse({"error": "not found"}, 404)
     except Exception as e: return JSONResponse({"error": f"Could not build the revised paper: {type(e).__name__}"}, 500)
     return FileResponse(p, media_type="application/pdf", filename="revised-paper.pdf")
 @app.get("/api/review/{rid}/review.html")
-def review_html(rid: str):
-    try: return FileResponse(review.review_html(rid), media_type="text/html")
+def review_html(rid: str, request: Request):
+    try: return FileResponse(review.review_html(rid, request.state.owner), media_type="text/html")
     except FileNotFoundError: return JSONResponse({"error": "not found"}, 404)
 class LabReq(BaseModel):
     circuit: dict; shots: int = 2048; noise: float = 0.01; seed: int = 17; title: str = "Circuit"
@@ -298,7 +355,7 @@ async def lab_run(r: LabReq):
     except Exception as e: return JSONResponse({"error": f"Lab run failed: {type(e).__name__}: {str(e)[:160]}"}, 500)
 
 @app.post("/api/upload")
-async def upload(file: UploadFile = File(...)):
+async def upload(request: Request, file: UploadFile = File(...)):
     raw = await file.read(MAX_UPLOAD + 1); name = file.filename or "file"
     if len(raw) > MAX_UPLOAD: return JSONResponse({"error": f"file too large (max {MAX_UPLOAD // 1048576} MB)"}, 413)
     if not name.lower().endswith((".pdf", ".txt", ".md", ".tex")): return JSONResponse({"error": "unsupported file type"}, 415)
@@ -307,15 +364,21 @@ async def upload(file: UploadFile = File(...)):
         text = "\n".join((p.extract_text() or "") for p in PdfReader(io.BytesIO(raw)).pages)
     else: text = raw.decode("utf-8", "ignore")
     if not text.strip(): return JSONResponse({"error": "no text could be extracted"}, 400)
-    while len(DOCS) >= 50: DOCS.pop(next(iter(DOCS)))
-    i = uuid.uuid4().hex[:8]; DOCS[i] = dict(name=name, text=text[:200000]); return dict(id=i, name=name, chars=len(text))
+    owner = request.state.owner
+    owned = [key for key, value in DOCS.items() if value["owner"] == owner]
+    while len(owned) >= 10: DOCS.pop(owned.pop(0), None)
+    while len(DOCS) >= 200: DOCS.pop(next(iter(DOCS)))
+    i = uuid.uuid4().hex; DOCS[i] = dict(owner=owner, name=name, text=text[:200000]); return dict(id=i, name=name, chars=len(text))
 
-def review_chat(docs):
+def owned_docs(ids, owner):
+    return [DOCS[d] for d in ids.split(",") if d in DOCS and DOCS[d].get("owner") == owner]
+
+def review_chat(docs, owner="local"):
     """Skill: the chat agent reviews an attached paper with the rule-based claim ledger (no model decides a verdict)."""
     if not docs: yield dict(agent="orchestrator", step="error", error="Attach a paper (.pdf, .txt or .md) first, then ask me to review it.", t=0); return
     d = docs[0]; yield dict(agent="reviewer", step="start", title=d["name"], t=0)
     with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False, encoding="utf-8") as fh: fh.write(d["text"]); tmp = fh.name
-    try: r = review.run(tmp, "arxiv")
+    try: r = review.run(tmp, "arxiv", owner=owner)
     except Exception as e: yield dict(agent="orchestrator", step="error", error=f"Could not review this paper: {type(e).__name__}: {str(e)[:120]}", t=0); return
     finally: os.unlink(tmp)
     c = r["counts"]; yield dict(agent="reviewer", step="ledger", title=f"{r['coverage']['claims']} claims checked", t=1)
@@ -331,7 +394,7 @@ def review_chat(docs):
                suggestions=["Show the revised paper", "Which claims need a source?", "Review against the demo library"])
 @app.get("/api/chat")
 def chat(request: Request, q: str, mode: Optional[str] = None, docs: str = "", force: Optional[str] = None, h: str = "[]", agent: int = 0):
-    owner = request.state.owner; llm.OWNER.set(owner); over = db.usage(owner)["today"]["tokens"] >= limit_for(request)
+    owner = request.state.owner; llm.OWNER.set(owner); llm.REMOTE_CONSENT.set(request.state.provider_consent); over = db.usage(owner)["today"]["tokens"] >= limit_for(request)
     try: hist = [x for x in json.loads(h)[-4:] if isinstance(x, dict) and "u" in x and "a" in x]
     except Exception: hist = []
     REVIEW_ASK = re.compile(r"\b(review|fact.?check|verify|audit)\b|\bclaims?\b|\bcheck (my|this|the) (paper|draft)", re.I)
@@ -346,14 +409,14 @@ def chat(request: Request, q: str, mode: Optional[str] = None, docs: str = "", f
         if kind == "offtopic": yield dict(agent="orchestrator", step="final", answer=OFFTOPIC, verified=None, conversational=True, offtopic=True, sources=[], experiments=[], t=0); return
         qq = q if kind == "chat" else standalone(q, hist)
         if qq != q: yield dict(agent="context", step="rewrite", standalone=qq, t=0)
-        if kind == "task": yield from stream_fn(tasks.run_task, qq, router, owner=owner)
-        elif kind == "smalltalk": yield from stream_fn(converse, q, hist, mode, SMALL_SYS, owner=owner)
-        elif kind == "general": yield from stream_fn(converse, q, hist, mode, GENERAL_SYS, owner=owner)
-        elif kind == "chat": yield from stream_fn(converse, q, hist, mode, ("qweb" if (RESEARCH_WORDS.search(q) or tools.named_targets(q)) else None), owner=owner)
-        elif kind == "review": yield from review_chat([DOCS[d] for d in docs.split(",") if d in DOCS])
+        if kind == "task": yield from stream_fn(tasks.run_task, qq, router, owner, owner=owner, allow_remote=request.state.provider_consent)
+        elif kind == "smalltalk": yield from stream_fn(converse, q, hist, mode, SMALL_SYS, owner=owner, allow_remote=request.state.provider_consent)
+        elif kind == "general": yield from stream_fn(converse, q, hist, mode, GENERAL_SYS, owner=owner, allow_remote=request.state.provider_consent)
+        elif kind == "chat": yield from stream_fn(converse, q, hist, mode, ("qweb" if (RESEARCH_WORDS.search(q) or tools.named_targets(q)) else None), owner=owner, allow_remote=request.state.provider_consent)
+        elif kind == "review": yield from review_chat(owned_docs(docs, owner), owner)
         elif kind == "circuit":
             fin = None
-            for e in stream_fn(run_circuit_agent, qq, router, owner=owner):
+            for e in stream_fn(run_circuit_agent, qq, router, owner=owner, allow_remote=request.state.provider_consent):
                 if e.get("step") == "final": fin = e; continue          # hold the final event until the Qiskit lab pass is attached
                 yield e
             if fin:
@@ -367,12 +430,12 @@ def chat(request: Request, q: str, mode: Optional[str] = None, docs: str = "", f
                     except Exception as ex: fin["lab_error"] = str(ex)[:160]
                 yield fin
         else:
-            for e in run(qq, router, mode, docs=[DOCS[d] for d in docs.split(",") if d in DOCS], owner=owner):
+            for e in run(qq, router, mode, docs=owned_docs(docs, owner), owner=owner, allow_remote=request.state.provider_consent):
                 if e.get("step") == "final" and e.get("lib_rows") and e.get("answer") and not e.get("no_sources"):
                     try:
                         yield dict(agent="reviewer", step="self_check", title="Checking my own answer against the papers I retrieved", t=e.get("t", 0))
                         rows, nfull = tools.enrich_rows_fulltext(e["lib_rows"], e["answer"])
-                        e["self_review"] = review.self_review(e["answer"], rows)
+                        e["self_review"] = review.self_review(e["answer"], rows, owner=owner)
                         if e["self_review"]: e["self_review"]["basis"] = dict(fulltext=nfull, total=len(rows))
                     except Exception as ex: e["self_review_error"] = str(ex)[:120]
                 yield e
@@ -389,17 +452,62 @@ def chat(request: Request, q: str, mode: Optional[str] = None, docs: str = "", f
             buf.append(e); ok = ok or e.get("step") == "final"; yield e
             if e.get("step") == "error": ok = False; break
         if ck and ok: replay_save(ck, buf)
-    return sse(gen(), q)
+    return sse(gen(), q, owner)
+
+# ---- background agent jobs -------------------------------------------------------------
+class JobReq(BaseModel):
+    kind: str = "circuit"
+    prompt: str = Field(min_length=1, max_length=MAX_Q)
+
+@app.post("/api/jobs")
+def create_job(r: JobReq, request: Request):
+    if r.kind != "circuit":
+        return JSONResponse({"error": "background jobs currently support kind=circuit"}, 400)
+    prompt = r.prompt.strip()
+    if not prompt: return JSONResponse({"error": "prompt is required"}, 400)
+    owner = request.state.owner
+    if db.usage(owner)["today"]["tokens"] >= limit_for(request):
+        return JSONResponse({"error": "Daily token limit reached. Try again tomorrow."}, 429)
+    def runner(push, is_cancelled):
+            return _run_background_circuit(prompt, owner, push, is_cancelled, request.state.provider_consent)
+    try: return jobs.manager.create("circuit", prompt, owner, runner)
+    except jobs.JobQueueFull as exc: return JSONResponse({"error": str(exc)}, 429, headers={"Retry-After": "10"})
+
+@app.get("/api/jobs/{jid}")
+def get_job(jid: str, request: Request):
+    j = jobs.manager.public(re.sub(r"[^a-f0-9]", "", jid), request.state.owner)
+    return j if j else JSONResponse({"error": "job not found"}, 404)
+
+@app.get("/api/jobs/{jid}/events")
+def get_job_events(jid: str, request: Request, after: int = Query(default=0, ge=0)):
+    j = jobs.manager.events(re.sub(r"[^a-f0-9]", "", jid), request.state.owner, after)
+    return j if j else JSONResponse({"error": "job not found"}, 404)
+
+@app.post("/api/jobs/{jid}/cancel")
+def cancel_job(jid: str, request: Request):
+    j = jobs.manager.cancel(re.sub(r"[^a-f0-9]", "", jid), request.state.owner)
+    return j if j else JSONResponse({"error": "job not found"}, 404)
+
+@app.post("/api/jobs/{jid}/retry")
+def retry_job(jid: str, request: Request):
+    old = jobs.manager.get(re.sub(r"[^a-f0-9]", "", jid), request.state.owner)
+    if not old: return JSONResponse({"error": "job not found"}, 404)
+    if old["status"] not in ("failed", "cancelled"): return JSONResponse({"error": "only failed or cancelled jobs can be retried"}, 409)
+    return create_job(JobReq(kind=old["kind"], prompt=old["prompt"]), request)
 
 class SimReq(BaseModel):
-    circuit: dict; shots: int = 1024; noise: float = 0.0; readout: float = 0.0; transpile: bool = False; step: Optional[int] = None
+    circuit: dict; shots: int = Field(default=1024, ge=1, le=20000); noise: float = Field(default=0.0, ge=0, le=0.5); readout: float = Field(default=0.0, ge=0, le=0.5); seed: int = Field(default=17, ge=0, le=2**32-1); transpile: bool = False; step: Optional[int] = None
+    noise_mode: Literal["preview", "independent"] = "preview"
 @app.post("/api/simulate")
 def simulate(r: SimReq):
     errs = sim.validate(r.circuit)
     if errs: return JSONResponse({"errors": errs}, 400)
     c = sim.transpile_linear(r.circuit) if r.transpile else r.circuit
     psi = sim.statevector(c, r.step); n = c["n"]
-    return dict(circuit=c, counts=sim.run_shots(c, min(r.shots, 20000), r.noise, r.readout), probs={format(i, f"0{n}b"): float(abs(a) ** 2) for i, a in enumerate(psi) if abs(a) > 1e-4},
+    trajectories = min(r.shots, 300) if r.noise_mode == "preview" else r.shots
+    return dict(circuit=c, counts=sim.run_shots(c, r.shots, r.noise, r.readout, seed=r.seed, trajectory_limit=300 if r.noise_mode == "preview" else None), seed=r.seed, shots=r.shots, noise=r.noise, readout=r.readout, noise_mode=r.noise_mode,
+                sampling={"method": "pauli_trajectories" if r.noise else "ideal_statevector", "noise_trajectories": trajectories if r.noise else 0, "independent_shots": not r.noise or trajectories == r.shots, "state_display": "ideal, before noise", "noise_model": "independent per-qubit random X/Y/Z error after each gate; each has probability noise/3"},
+                probs={format(i, f"0{n}b"): float(abs(a) ** 2) for i, a in enumerate(psi) if abs(a) > 1e-4},
                 amplitudes={format(i, f"0{n}b"): [float(a.real), float(a.imag)] for i, a in enumerate(psi) if abs(a) > 1e-4},
                 bloch=sim.bloch(psi, n), entropy=sim.entropy_per_qubit(sim.bloch(psi, n)), stats=sim.stats(c), qasm=to_qasm(c))
 
@@ -409,13 +517,13 @@ def exp_catalog(): return {k: dict(desc=v["desc"], params=v["params"]) for k, v 
 class ExpReq(BaseModel):
     kind: str; params: dict = {}
 @app.post("/api/experiment")
-def run_exp(r: ExpReq):
+def run_exp(r: ExpReq, request: Request):
     try:
-        res = experiments.run(r.kind, r.params); res["seed"] = res.get("seed", 1234); res["run_id"] = store.save("experiment", f"{r.kind} {json.dumps(res['params'])[:50]}", res); return res
+        res = experiments.run(r.kind, r.params); res["run_id"] = store.save("experiment", f"{r.kind} {json.dumps(res['params'])[:50]}", res, owner=request.state.owner); return res
     except Exception as e: return JSONResponse({"error": str(e)}, 400)
 
 @app.get("/api/reproduce")
-def reproduce(request: Request, target: str): return sse(stream_fn(run_reproduce, target, router, owner=request.state.owner), "Reproduce: " + target)
+def reproduce(request: Request, target: str): return sse(stream_fn(run_reproduce, target, router, owner=request.state.owner, allow_remote=request.state.provider_consent), "Reproduce: " + target, request.state.owner)
 
 class HwReq(BaseModel):
     circuit: dict; backend: str = "emulated"; shots: int = 1024; confirm: bool = False
@@ -437,17 +545,17 @@ def hw_run(r: HwReq):
 def hw_job(jid: str): return backends.job_status(jid)
 
 @app.get("/api/task")
-def task(request: Request, q: str): return sse(stream_fn(tasks.run_task, q, router, owner=request.state.owner), "Task: " + q)
+def task(request: Request, q: str): return sse(stream_fn(tasks.run_task, q, router, request.state.owner, owner=request.state.owner, allow_remote=request.state.provider_consent), "Task: " + q, request.state.owner)
 
 class OptReq(BaseModel):
     circuit: Optional[dict] = None; demo: Optional[str] = None
 @app.post("/api/optimize")
-def optimize(r: OptReq):
+def optimize(r: OptReq, request: Request):
     c = r.circuit or optimizer.demo_circuits().get(r.demo or "")
     if not c: return JSONResponse({"error": "give a circuit or a demo name", "demos": list(optimizer.demo_circuits())}, 400)
     errs = sim.validate(c)
     if errs: return JSONResponse({"errors": errs}, 400)
-    res = optimizer.optimize(c); store.save("optimize", f"Optimize: CNOT {res['before']['cx']} to {res['after']['cx']}", res); return res
+    res = optimizer.optimize(c); store.save("optimize", f"Optimize: CNOT {res['before']['cx']} to {res['after']['cx']}", res, owner=request.state.owner); return res
 @app.get("/api/optimize/demos")
 def opt_demos(): return {k: dict(circuit=v, cx=optimizer._cx(sim.lower(v))) for k, v in optimizer.demo_circuits().items()}
 
@@ -458,44 +566,52 @@ def tut_list(): return tutorial.catalog()
 def tut(lid: str): return tutorial.build(lid) if lid in tutorial.LESSONS else JSONResponse({"error": "unknown lesson"}, 404)
 
 @app.get("/api/library")
-def library(): return store.listing()
+def library(request: Request): return store.listing(owner=request.state.owner)
 @app.get("/api/library/compare")
-def lib_compare(ids: str): return clean(store.compare([i for i in ids.split(",") if i][:4]))
+def lib_compare(ids: str, request: Request): return clean(store.compare([i for i in ids.split(",") if i][:4], request.state.owner))
 @app.get("/api/library/{rid}")
-def lib_get(rid: str): return store.get(rid) or JSONResponse({"error": "not found"}, 404)
+def lib_get(rid: str, request: Request): return store.get(rid, request.state.owner) or JSONResponse({"error": "not found"}, 404)
 @app.post("/api/library/{rid}/share")
 def lib_share(rid: str, request: Request):
-    t = store.share(re.sub(r"[^\w\-]", "", rid))
+    t = store.share(re.sub(r"[^\w\-]", "", rid), request.state.owner)
     return {"token": t, "url": str(request.base_url).rstrip("/") + "/share/" + t} if t else JSONResponse({"error": "not found"}, 404)
 @app.delete("/api/library/{rid}/share")
-def lib_unshare(rid: str): store.unshare(re.sub(r"[^\w\-]", "", rid)); return dict(ok=True)
+def lib_unshare(rid: str, request: Request):
+    if not store.unshare(re.sub(r"[^\w\-]", "", rid), request.state.owner): return JSONResponse({"error": "not found"}, 404)
+    return dict(ok=True)
 @app.get("/share/{token}")
 def share_page(token: str):
     from fastapi.responses import HTMLResponse
     r = store.shared(re.sub(r"[^\w\-]", "", token))
     return HTMLResponse(store.share_html(r)) if r else HTMLResponse("<h3>This link is invalid or was removed.</h3>", 404)
 @app.get("/api/library/{rid}/report.pdf")
-def lib_pdf(rid: str):
-    try: pdf = store.report_pdf(re.sub(r"[^\w\-]", "", rid))
+def lib_pdf(rid: str, request: Request):
+    try: pdf = store.report_pdf(re.sub(r"[^\w\-]", "", rid), request.state.owner)
     except Exception as e: return JSONResponse({"error": f"could not build PDF: {type(e).__name__}"}, 500)
     from fastapi.responses import Response
     return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="qubit-research-{rid}.pdf"'}) if pdf else JSONResponse({"error": "not found"}, 404)
 @app.get("/api/library/{rid}/notebook")
-def lib_nb(rid: str):
-    nb = store.notebook(rid)
+def lib_nb(rid: str, request: Request):
+    nb = store.notebook(rid, request.state.owner)
     return JSONResponse(nb, headers={"Content-Disposition": f'attachment; filename="qubit-research-{rid}.ipynb"'}) if nb else JSONResponse({"error": "not found"}, 404)
 
 @app.get("/api/runs")
-def runs():
-    out = []
-    for f in sorted(glob.glob(os.path.join(HERE, "runs", "*.json")), reverse=True)[:30]:
-        try: j = json.load(open(f)); out.append(dict(id=os.path.basename(f)[:-5], question=j["question"]))
-        except Exception: pass
-    return out
+def runs(request: Request):
+    return [dict(id=r["id"], question=r["title"]) for r in store.listing(30, request.state.owner) if r["kind"] == "agent_trace"]
 @app.get("/api/runs/{rid}")
-def get_run(rid: str):
-    f = os.path.join(HERE, "runs", re.sub(r"\W", "", rid) + ".json")
-    return clean(json.load(open(f))) if os.path.exists(f) else JSONResponse({"error": "not found"}, 404)
+def get_run(rid: str, request: Request):
+    record = store.get(rid, request.state.owner)
+    return clean(record["payload"]) if record and record["kind"] == "agent_trace" else JSONResponse({"error": "not found"}, 404)
+
+@app.post("/api/library/{rid}/replay")
+def replay_saved_experiment(rid: str, request: Request):
+    try:
+        result = store.replay_experiment(re.sub(r"[^\w\-]", "", rid), request.state.owner)
+    except ValueError as exc:
+        return JSONResponse({"error": str(exc)}, 422)
+    except Exception as exc:
+        return JSONResponse({"error": f"replay failed: {type(exc).__name__}: {str(exc)[:160]}"}, 422)
+    return result if result else JSONResponse({"error": "saved experiment not found"}, 404)
 
 class ConceptReq(BaseModel):
     name: str; field: str = "General"; blurb: str = ""
@@ -511,11 +627,11 @@ def concepts_verify(cid: str):
 @app.post("/api/concepts/{cid}/understanding")
 def concepts_under(cid: str, r: UnderReq): concepts.set_understanding(cid, r.level); return dict(ok=True)
 @app.get("/api/workspace")
-def workspace():
-    items = store.listing(500); research = [i for i in items if i["kind"] == "research"]
+def workspace(request: Request):
+    items = store.listing(500, request.state.owner); research = [i for i in items if i["kind"] == "research"]
     papers = 0
     for i in research[:60]:
-        d = store.get(i["id"]); papers += len((d or {}).get("payload", {}).get("sources", []))
+        d = store.get(i["id"], request.state.owner); papers += len((d or {}).get("payload", {}).get("sources", []))
     cs = concepts.list_all()
     return dict(concepts=len(cs), papers=papers, experiments=sum(i["kind"] in ("experiment", "optimize") for i in items), open_questions=sum(c["source"] != "verified" for c in cs), reports=len(research), runs=items[:40])
 

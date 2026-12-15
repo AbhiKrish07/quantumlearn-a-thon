@@ -50,8 +50,30 @@ class Integrations(unittest.TestCase):
         import lab
         r = lab.run_circuit({"n": 3, "gates": [{"g": "h", "q": [0]}, {"g": "cx", "q": [0, 2]}]}, 500, 0.01, 1, "t")
         self.assertGreaterEqual(r["comparison"]["routing_swaps_inserted"], 1)
+        self.assertIn("logical", r["circuits"])
+        self.assertGreaterEqual(r["comparison"]["logical_to_routed_cnot_cost_increase"], 1)
         c = r["simulations"]["refined"]["ideal_counts"]; self.assertGreater((c.get("000", 0) + c.get("101", 0) + c.get("111", 0)), 450)
         with self.assertRaises(ValueError): lab.run_circuit({"n": 2, "gates": [{"g": "sdg", "q": [0]}]})
+
+    def test_track08_ghz_refinement_has_verified_measurable_improvement(self):
+        import lab
+        circuit = {"n": 3, "gates": [
+            {"g": "h", "q": [0]}, {"g": "cx", "q": [0, 1]}, {"g": "cx", "q": [0, 2]},
+        ]}
+        r = lab.run_circuit(circuit, 2048, 0.01, 17, "3-qubit GHZ state for linear connectivity")
+        logical, routed, refined = (r["circuits"][key] for key in ("logical", "routed_logical", "refined"))
+        self.assertEqual(logical["cnot_equivalent_count"], 2)
+        self.assertEqual(r["comparison"]["routing_swaps_inserted"], 1)
+        self.assertEqual(routed["cnot_equivalent_count"], 5)
+        self.assertEqual(refined["cnot_equivalent_count"], 2)
+        self.assertEqual(r["comparison"]["cnot_equivalent_reduction"], 3)
+        self.assertEqual(r["comparison"]["refinement_verification"], "prepared_state_equivalence")
+        self.assertEqual(sum(r["simulations"]["refined"]["ideal_counts"].values()), 2048)
+        self.assertEqual(r["reproducibility"]["seed"], 17)
+        self.assertEqual(r["reproducibility"]["shots"], 2048)
+        self.assertEqual(len(r["reproducibility"]["logical_circuit_sha256"]), 64)
+        replay = lab.run_circuit(circuit, 2048, 0.01, 17, "3-qubit GHZ state for linear connectivity")
+        self.assertEqual(r["simulations"]["refined"]["noisy_counts"], replay["simulations"]["refined"]["noisy_counts"])
     def test_review_sample_and_pdf(self):
         import review
         r = review.run(review.SAMPLES["real"], "arxiv"); self.assertEqual(sum(r["counts"].values()), r["coverage"]["claims"]); self.assertTrue(all(f["evidence"] is not None for f in r["findings"]))

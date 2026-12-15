@@ -18,14 +18,19 @@ CCX = np.eye(8, dtype=complex); CCX[[6, 7]] = CCX[[7, 6]]
 CCZ = np.diag([1] * 7 + [-1]).astype(complex)
 
 def validate(c):
+    if not isinstance(c, dict): return ["circuit must be an object"]
     errs, n = [], c.get("n", 0)
-    if not isinstance(n, int) or not 1 <= n <= MAX_Q: return [f"n must be 1..{MAX_Q}"]
-    for i, g in enumerate(c.get("gates", [])):
+    if type(n) is not int or not 1 <= n <= MAX_Q: return [f"n must be 1..{MAX_Q}"]
+    gates = c.get("gates")
+    if not isinstance(gates, list) or len(gates) > 2048: return ["gates must be a list of at most 2048 gates"]
+    for i, g in enumerate(gates):
+        if not isinstance(g, dict): errs.append(f"gate {i}: must be an object"); continue
         name, q = str(g.get("g", "")).lower(), g.get("q", [])
+        if not isinstance(q, list) or any(type(x) is not int for x in q): errs.append(f"gate {i}: qubits must be integer indices"); continue
         if name not in ONE | TWO | THREE | MULTI: errs.append(f"gate {i}: unknown '{name}'"); continue
         want = 1 if name in ONE else 2 if name in TWO else 3 if name in THREE else None
         if (want and len(q) != want) or (name == "mcz" and len(q) < 2) or any((not isinstance(x, int)) or not 0 <= x < n for x in q) or len(set(q)) != len(q): errs.append(f"gate {i}: bad qubits {q}")
-        if name in ("rx", "ry", "rz", "cp") and not isinstance(g.get("theta"), (int, float)): errs.append(f"gate {i}: {name} needs numeric theta (radians)")
+        if name in ("rx", "ry", "rz", "cp") and (type(g.get("theta")) not in (int, float) or not math.isfinite(g["theta"])): errs.append(f"gate {i}: {name} needs finite numeric theta (radians)")
     return errs
 
 def _applyk(psi, U, qs, n):
@@ -64,20 +69,27 @@ def entropy_per_qubit(bl):
     return out
 
 PAULI = [G1["x"], G1["y"], G1["z"]]
-def run_shots(c, shots=1024, noise=0.0, readout=0.0, seed=None, noise2=None):
-    """noise = per-gate depolarizing prob for 1q gates; noise2 for >=2q gates (defaults to noise)."""
+def run_shots(c, shots=1024, noise=0.0, readout=0.0, seed=None, noise2=None, trajectory_limit=300):
+    """Random Pauli errors per gate/qubit; noise2 applies to multi-qubit gates.
+
+    A finite trajectory_limit reuses noise trajectories for a fast approximation.
+    Pass None for an independent noise trajectory for every measurement shot.
+    """
+    if type(shots) is not int or shots < 1: raise ValueError("shots must be a positive integer")
+    if trajectory_limit is not None and (type(trajectory_limit) is not int or trajectory_limit < 1): raise ValueError("trajectory_limit must be positive or None")
     rng = np.random.default_rng(seed); n = c["n"]; counts = {}; noise2 = noise if noise2 is None else noise2
     if noise <= 0 and noise2 <= 0:
         p = np.abs(statevector(c)) ** 2; p /= p.sum(); samples = rng.choice(len(p), size=shots, p=p)
     else:
-        traj = min(shots, 300); samples = []
-        for _ in range(traj):
+        traj = shots if trajectory_limit is None else min(shots, trajectory_limit)
+        samples = []; base, extra = divmod(shots, traj)
+        for i in range(traj):
             psi = np.zeros(2 ** n, dtype=complex); psi[0] = 1
             for g in c["gates"]:
                 psi = apply_gate(psi, g, n); pr = noise if len(g["q"]) == 1 else noise2
                 for q in g["q"]:
                     if rng.random() < pr: psi = _applyk(psi, PAULI[rng.integers(3)], [q], n)
-            p = np.abs(psi) ** 2; p /= p.sum(); samples += list(rng.choice(len(p), size=max(1, shots // traj), p=p))
+            p = np.abs(psi) ** 2; p /= p.sum(); samples += list(rng.choice(len(p), size=base + (i < extra), p=p))
     for s in samples:
         bits = [(int(s) >> (n - 1 - i)) & 1 for i in range(n)]
         bits = [b ^ (rng.random() < readout) for b in bits]; k = "".join(map(str, map(int, bits))); counts[k] = counts.get(k, 0) + 1
