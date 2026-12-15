@@ -102,6 +102,7 @@ const CMDS=[
  {c:'demo',d:'Guided tour: paper question to simulation to review',a:'',run:()=>show('demo')},
  {c:'review',d:'Check a paper\'s claims against sources',a:'(optional) sample',run:q=>{if(turns.length){openArtifact('rev')}else show('rev');if(q&&/sample/i.test(q))setTimeout(()=>revSample('real'),400)}},
  {c:'simulate',d:'Build and simulate a circuit from a description',a:'a circuit',run:q=>q?startChat(q,'circuit'):(turns.length?openArtifact('sim'):(show('sim'),setSim('build')))},
+ {c:'communicate',d:'Run a reproducible communication-lab simulation',a:'basic | bb84',run:q=>communicationCommand(q)},
  {c:'reproduce',d:'Reproduce a paper result by simulation',a:'a paper or arXiv id',run:q=>q?startStream('/api/reproduce?target='+encodeURIComponent(q),'Reproduce: '+q,'reproduce'):need('reproduce')},
  {c:'advantage',d:'Quantum vs classical scaling experiments',a:'grover | memory | cost',run:q=>advantage(q)},
  {c:'qml',d:'Compare QML gradient variance across circuit depths',a:'',run:()=>advantage('qml')},
@@ -114,7 +115,7 @@ const CMDS=[
  {c:'web',d:'Search the web and answer with sources',a:'a question',run:q=>q?startChat(q,'general'):need('web')},
  {c:'new',d:'Start a new chat',a:'',run:()=>newChat()},
  {c:'clear',d:'Clear the current chat',a:'',run:()=>newChat()}];
-function need(c){toast('Add what to '+c+', for example /'+c+' '+({orchestrate:'compare surface codes and quantum Tanner codes for fault tolerance',agent:'why do barren plateaus happen and can you show me?',circuit:'a 4-qubit QFT',chat:'what is a Bell state?',research:'barren plateaus in variational circuits',reproduce:'grover',task:'build a Bell pair and compare noise levels',web:'latest IBM quantum processor'}[c]||'...'))}
+function need(c){toast('Add what to '+c+', for example /'+c+' '+({orchestrate:'compare surface codes and quantum Tanner codes for fault tolerance',agent:'why do barren plateaus happen and can you show me?',circuit:'a 4-qubit QFT',communicate:'basic',chat:'what is a Bell state?',research:'barren plateaus in variational circuits',reproduce:'grover',task:'build a Bell pair and compare noise levels',web:'latest IBM quantum processor'}[c]||'...'))}
 function slashUpdate(id){const t=$('#q-'+id),v=t.value;const box=$('#box-'+id);let m=$('#slash-'+id);
  if(!v.startsWith('/')||v.includes(' ')||v.includes('\n')){closeSlash(id);return}
  const f=CMDS.filter(c=>c.c.startsWith(v.slice(1).toLowerCase()));if(!f.length){closeSlash(id);return}
@@ -123,6 +124,12 @@ function slashUpdate(id){const t=$('#q-'+id),v=t.value;const box=$('#box-'+id);l
 function closeSlash(id){const m=$('#slash-'+id);m&&m.remove()}
 function pickSlash(id,c){const t=$('#q-'+id),cm=CMDS.find(x=>x.c===c);closeSlash(id);if(!cm.a){t.value='';cm.run('');setBusy();return}t.value='/'+c+' ';t.focus();$('#send-'+id).disabled=false}
 function submit(raw){const m=raw.match(/^\/(\w+)\s*(.*)$/s);if(m){const cm=CMDS.find(c=>c.c===m[1].toLowerCase());if(cm){cm.run(m[2].trim());return}toast('Unknown command /'+m[1])}startChat(raw)}
+async function communicationCommand(query){
+ const q=(query||'basic').toLowerCase(); const t={q:'Communication lab: '+(q.includes('bb84')?'BB84 preparation':'basic channel'),steps:[{key:'comm',title:'Communication simulation',detail:'running',time:0}],kind:'experiment',badge:'Communication',done:false};
+ turns.push(t);cur=t;busy=true;setBusy();show('work');$('#ttitle').textContent=t.q;renderThread();renderPanel();
+ try{const body=q.includes('noise')?{transmissions:32,channel_error:.1,seed:7}:{transmissions:32,channel_error:0,seed:7};const e=await api('/api/communication/run','POST',body);t.steps[0].detail=`${e.stats.sent} transmissions · ${(e.stats.observed_error_rate*100).toFixed(1)}% observed error`;t.final={answer:'Simulation-only communication scaffold. '+e.next_step,communication:e};t.done=true;tab='results'}catch(err){t.done=true;t.err=err.message;t.steps[0].warn=true;t.steps[0].detail=err.message}
+ busy=false;setBusy();renderThread();renderPanel();saveConv()
+}
 async function advantage(a){if(busy)return;const map={grover:'grover_vs_classical',memory:'state_memory',cost:'simulation_cost',qml:'trainability_depth'};const k=map[(a||'grover').toLowerCase().split(' ')[0]];if(!k){toast('Try /advantage grover, memory or cost, or /qml');return}
  const titles={grover_vs_classical:'Quantum advantage: Grover search vs classical search',state_memory:'Why classical simulation runs out of memory',simulation_cost:'Measured cost of exact classical simulation',trainability_depth:'QML trainability: circuit depth and gradient variance'};
  const t={q:titles[k],steps:[{key:'sim',title:'Simulate',detail:'running',time:0}],kind:'experiment',badge:'Experiment',done:false};turns.push(t);cur=t;busy=true;setBusy();show('work');$('#ttitle').textContent=t.q;renderThread();renderPanel();

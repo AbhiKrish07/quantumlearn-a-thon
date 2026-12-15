@@ -8,7 +8,7 @@ from typing import List, Optional, Literal
 from agent import run, _json
 from circuit_agent import run_circuit_agent, to_qasm
 from llm import Router
-import sim, experiments, backends
+import sim, experiments, backends, communication
 from reproduce import run_reproduce
 import optimizer, store, tasks, concepts, db, llm
 import jobs
@@ -23,7 +23,7 @@ ACCESS_KEY = os.getenv("QRA_ACCESS_KEY", "")                 # optional: require
 RATE = int(os.getenv("QRA_RATE_PER_MIN", "40")); HEAVY = int(os.getenv("QRA_HEAVY_PER_MIN", "10")); MAX_Q = 2000
 MAX_UPLOAD = int(os.getenv("QRA_MAX_UPLOAD_MB", "10")) * 1024 * 1024
 _hits = collections.defaultdict(collections.deque); _sem = threading.BoundedSemaphore(int(os.getenv("QRA_MAX_CONCURRENT_RUNS", "6")))
-HEAVY_PATHS = ("/api/transcribe", "/api/chat", "/api/task", "/api/reproduce", "/api/hardware/run", "/api/review", "/api/lab/run", "/api/jobs", "/api/simulate", "/api/experiment")
+HEAVY_PATHS = ("/api/transcribe", "/api/chat", "/api/task", "/api/reproduce", "/api/hardware/run", "/api/review", "/api/lab/run", "/api/jobs", "/api/simulate", "/api/experiment", "/api/communication/run")
 def _limited(ip, bucket, limit):
     now = time.time(); d = _hits[(ip, bucket)]
     while d and now - d[0] > 60: d.popleft()
@@ -521,6 +521,16 @@ def run_exp(r: ExpReq, request: Request):
     try:
         res = experiments.run(r.kind, r.params); res["run_id"] = store.save("experiment", f"{r.kind} {json.dumps(res['params'])[:50]}", res, owner=request.state.owner); return res
     except Exception as e: return JSONResponse({"error": str(e)}, 400)
+
+class CommunicationReq(BaseModel):
+    transmissions: int = Field(32, ge=1, le=4096)
+    channel_error: float = Field(0.0, ge=0.0, le=1.0)
+    seed: Optional[int] = 7
+
+@app.post("/api/communication/run")
+def communication_run(r: CommunicationReq):
+    """Run the first communication-lab scaffold; BB84 will use this contract next."""
+    return communication.run_basic(transmissions=r.transmissions, channel_error=r.channel_error, seed=r.seed)
 
 @app.get("/api/reproduce")
 def reproduce(request: Request, target: str): return sse(stream_fn(run_reproduce, target, router, owner=request.state.owner, allow_remote=request.state.provider_consent), "Reproduce: " + target, request.state.owner)
